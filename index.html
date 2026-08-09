@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SchoolTrack — Nigeria's Smart School Management System</title>
+<meta name="theme-color" content="#0f2d4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SchoolTrack">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+
+</head>
+<body>
+<!-- LOADING SCREEN - visible until JS runs -->
+<div id="loading-screen" style="position:fixed;inset:0;background:#0f2d4a;display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:16px;">
+  <div style="width:52px;height:52px;background:#e8a020;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;">🏫</div>
+  <div style="font-size:18px;font-weight:800;color:#fff;">SchoolTrack</div>
+  <div style="font-size:13px;color:rgba(255,255,255,.5);">Loading...</div>
+  <div style="width:40px;height:3px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden;margin-top:8px;">
+    <div style="height:100%;background:#e8a020;border-radius:2px;animation:load-bar 1.5s ease-in-out infinite;" id="load-bar"></div>
+  </div>
+</div>
+<style>@keyframes load-bar{0%{width:0;transform:translateX(0)}50%{width:100%}100%{width:0;transform:translateX(100%)}}
+/* ══ SCREEN LAYOUT ══ */
+.screen{display:none;width:100%;padding:22px 24px 48px;box-sizing:border-box;min-width:0;}
+.screen.active{display:block;min-height:calc(100vh - 60px);}
+.page-header{margin-bottom:20px;}
+
+
+/* ══ CLASS ARMS & CLASS DETAIL ══ */
+.class-level-card{background:var(--sur);border:1px solid var(--bor);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);margin-bottom:16px;}
+.class-level-header{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;background:var(--navy);color:#fff;cursor:pointer;user-select:none;}
+.class-level-name{font-size:16px;font-weight:800;letter-spacing:-.3px;}
+.class-level-meta{font-size:12px;color:rgba(255,255,255,.6);margin-top:2px;}
+.class-level-toggle{font-size:20px;transition:transform .2s;}
+.class-level-toggle.open{transform:rotate(90deg);}
+.class-arms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:14px 18px;background:var(--sur2);border-top:1px solid var(--bor);}
+.class-arm-card{background:var(--sur);border:1.5px solid var(--bor);border-radius:var(--rs);padding:12px 14px;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:space-between;}
+.class-arm-card:hover{border-color:var(--navy-light);box-shadow:var(--shadow-md);transform:translateY(-1px);}
+.class-arm-name{font-size:14px;font-weight:700;color:var(--tx);}
+.class-arm-count{font-size:12px;color:var(--tx3);margin-top:2px;}
+.arm-badge{background:var(--navy-pale);color:var(--navy);font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
+.add-arm-btn{background:none;border:1.5px dashed var(--bor);border-radius:var(--rs);padding:12px 14px;cursor:pointer;color:var(--tx3);font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;transition:all .15s;width:100%;text-align:left;}
+.add-arm-btn:hover{border-color:var(--navy-light);color:var(--navy);background:var(--navy-pale);}
+
+/* Class detail page */
+.class-detail-header{background:var(--navy);color:#fff;padding:20px 24px;margin:-22px -24px 0;margin-bottom:20px;}
+.class-detail-back{font-size:12px;color:rgba(255,255,255,.6);cursor:pointer;display:flex;align-items:center;gap:6px;margin-bottom:10px;}
+.class-detail-back:hover{color:#fff;}
+.class-detail-title{font-size:24px;font-weight:800;margin-bottom:4px;}
+.class-detail-meta{font-size:13px;color:rgba(255,255,255,.6);}
+.class-tabs{display:flex;gap:0;border-bottom:1px solid var(--bor);margin-bottom:20px;overflow-x:auto;}
+.class-tab{padding:11px 20px;font-size:13px;font-weight:600;color:var(--tx3);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:all .15s;}
+.class-tab:hover{color:var(--tx2);}
+.class-tab.active{color:var(--navy);border-bottom-color:var(--navy);}
+.class-tab-content{display:none;}
+.class-tab-content.active{display:block;}
+
+/* Fee status badges */
+.fee-paid{background:#dcfce7;color:#15803d;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
+.fee-partial{background:#fef3c7;color:#d97706;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
+.fee-owing{background:#fee2e2;color:#dc2626;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
+
+/* Curriculum topics */
+.curriculum-subject{background:var(--sur);border:1px solid var(--bor);border-radius:var(--r);margin-bottom:10px;overflow:hidden;}
+.curriculum-subject-header{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:var(--sur2);}
+.curriculum-subject-name{font-size:13px;font-weight:700;color:var(--tx);}
+.curriculum-progress{font-size:11px;color:var(--tx3);display:flex;align-items:center;gap:8px;}
+.curriculum-topics{padding:10px 16px;display:flex;flex-direction:column;gap:6px;}
+.curriculum-topic{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--bor);}
+.curriculum-topic:last-child{border-bottom:none;}
+.topic-check{width:20px;height:20px;border-radius:5px;border:2px solid var(--bor);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;}
+.topic-check.done{background:var(--green);border-color:var(--green);color:#fff;}
+.topic-name{font-size:13px;color:var(--tx2);flex:1;}
+.topic-name.done{text-decoration:line-through;color:var(--tx3);}
+.topic-week{font-size:11px;color:var(--tx3);}
+
+/* Student profile detail */
+.student-detail-header{background:var(--navy);color:#fff;padding:20px 24px;margin:-22px -24px 0;margin-bottom:20px;}
+.student-avatar-lg{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;flex-shrink:0;border:3px solid rgba(255,255,255,.3);}
+.score-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;}
+.score-card{background:var(--sur);border:1px solid var(--bor);border-radius:var(--rs);padding:10px 12px;}
+.score-subject{font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:6px;}
+.score-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--tx3);padding:2px 0;}
+.score-val{font-weight:700;color:var(--tx);}
+.score-total{font-size:15px;font-weight:800;}
+.score-grade{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700;}
+.grade-A{background:#dcfce7;color:#15803d;}
+.grade-B{background:#dbeafe;color:#1d4ed8;}
+.grade-C{background:#fef3c7;color:#d97706;}
+.grade-D{background:#fed7aa;color:#c2410c;}
+.grade-F{background:#fee2e2;color:#dc2626;}
+
+/* Term selector */
+.term-selector{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.term-btn{padding:7px 16px;border-radius:20px;border:1.5px solid var(--bor);background:var(--sur);font-size:12px;font-weight:700;color:var(--tx2);cursor:pointer;transition:all .12s;}
+.term-btn.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+.session-badge{background:var(--navy-pale);color:var(--navy);font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;border:1px solid rgba(37,99,168,.2);}
+
+/* ══ STAFF LOGIN ══ */
+.login-type-row{display:flex;gap:10px;margin-bottom:24px;}
+.login-type-btn{flex:1;padding:14px;border:2px solid var(--bor);border-radius:var(--r);background:var(--sur);cursor:pointer;text-align:center;transition:all .15s;}
+.login-type-btn:hover{border-color:var(--navy-light);background:var(--navy-pale);}
+.login-type-btn.active{border-color:var(--navy);background:var(--navy-pale);}
+.login-type-icon{font-size:26px;margin-bottom:6px;}
+.login-type-label{font-size:13px;font-weight:700;color:var(--tx);}
+.login-type-sub{font-size:11px;color:var(--tx3);margin-top:2px;}
+
+/* Staff manage table */
+.staff-id-badge{font-family:monospace;font-size:12px;font-weight:700;background:var(--navy-pale);color:var(--navy);padding:3px 10px;border-radius:6px;letter-spacing:.05em;}
+.pin-badge{font-family:monospace;font-size:14px;font-weight:800;background:#dcfce7;color:#15803d;padding:4px 12px;border-radius:6px;letter-spacing:.1em;}
+.pin-badge.revoked{background:#fee2e2;color:#dc2626;text-decoration:line-through;}
+.status-active{background:#dcfce7;color:#15803d;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+.status-revoked{background:#fee2e2;color:#dc2626;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+.staff-card{background:var(--sur);border:1px solid var(--bor);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow);}
+
+/* OTP input style */
+.staff-id-input{font-family:monospace;font-size:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+.pin-input{font-family:monospace;font-size:22px;font-weight:800;letter-spacing:.2em;text-align:center;}
+
+/* Teacher dashboard */
+.teacher-dash-header{background:linear-gradient(135deg,var(--teal),var(--navy-mid));color:#fff;padding:20px 24px;margin:-22px -24px 0;margin-bottom:20px;border-radius:0;}
+</style>
+<div class="app" id="app">
+
+<!-- FIREBASE SETUP -->
+<div id="firebase-setup" style="display:none;">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--navy);padding:20px;">
+    <div style="background:var(--sur);border-radius:20px;padding:36px 32px;width:100%;max-width:440px;">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="width:52px;height:52px;background:var(--gold);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px;">🏫</div>
+        <div style="font-size:22px;font-weight:800;color:var(--tx);">SchoolTrack</div>
+        <div style="font-size:13px;color:var(--tx3);margin-top:3px;">Nigeria's Smart School Management System</div>
+      </div>
+      <div class="step-label">First-time setup</div>
+      <div style="font-size:20px;font-weight:800;color:var(--tx);margin-bottom:6px;">Connect your database</div>
+      <div style="font-size:13px;color:var(--tx3);margin-bottom:20px;line-height:1.6;">Paste your Firebase config JSON. Find it in Firebase Console → Project Settings → Your Apps.</div>
+      <div class="field"><label>Firebase Config (JSON)</label>
+        <textarea id="fbs-config" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+      </div>
+      <button class="btn-primary" onclick="saveFirebaseConfig()">Connect & Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH -->
+<div id="auth-wrapper" style="display:none;position:fixed;inset:0;z-index:100;overflow-y:auto;">
+  <!-- Animated Background -->
+  <div class="auth-bg">
+    <div class="auth-bg-grid"></div>
+    <div class="auth-blob auth-blob-1"></div>
+    <div class="auth-blob auth-blob-2"></div>
+    <div class="auth-blob auth-blob-3"></div>
+    <div class="auth-blob auth-blob-4"></div>
+    <div class="auth-particles" id="auth-particles"></div>
+    <!-- Geometric shapes -->
+    <div class="geo-shape circle" style="width:80px;height:80px;top:15%;left:8%;animation-duration:7s;animation-delay:-1s;"></div>
+    <div class="geo-shape circle" style="width:40px;height:40px;top:60%;left:15%;animation-duration:5s;animation-delay:-3s;border-color:rgba(255,255,255,.3);"></div>
+    <div class="geo-shape circle" style="width:120px;height:120px;top:75%;left:55%;animation-duration:9s;animation-delay:-4s;"></div>
+    <div class="geo-shape square" style="width:50px;height:50px;top:25%;left:40%;animation-duration:6s;animation-delay:-2s;"></div>
+    <div class="geo-shape square" style="width:70px;height:70px;top:50%;left:65%;animation-duration:8s;animation-delay:-6s;border-color:rgba(232,160,32,.4);"></div>
+    <div class="geo-shape square" style="width:30px;height:30px;top:10%;left:55%;animation-duration:4s;animation-delay:-1s;border-color:rgba(15,118,110,.5);"></div>
+  </div>
+
+  <div class="auth-wrap">
+    <!-- Left hero panel -->
+    <div class="auth-left">
+      <div class="auth-left-content">
+        <div class="auth-brand">
+          <div class="auth-brand-icon">🏫</div>
+          <div>
+            <div class="auth-brand-name">SchoolTrack</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:1px;">Nigeria's Smart School Management System</div>
+          </div>
+        </div>
+        <div class="auth-hero">Bringing <em>digital order</em> to Nigeria's classrooms</div>
+        <div class="auth-tagline">Fingerprint attendance. Real-time data. Free AI tutor for every student. Built for Nigerian public schools — from Primary 1 to SSS 3.</div>
+        <div class="auth-badges">
+          <div class="auth-badge"><div class="auth-badge-dot"></div>Fingerprint attendance</div>
+          <div class="auth-badge"><div class="auth-badge-dot" style="background:#4ade80;"></div>Real-time sync</div>
+          <div class="auth-badge"><div class="auth-badge-dot" style="background:#60a5fa;"></div>Free AI Tutor</div>
+          <div class="auth-badge"><div class="auth-badge-dot" style="background:#c084fc;"></div>Offline-ready PWA</div>
+          <div class="auth-badge"><div class="auth-badge-dot" style="background:var(--gold);"></div>All 36 states</div>
+        </div>
+        <div class="auth-stats">
+          <div><div class="auth-stat-num">36</div><div class="auth-stat-lbl">States supported</div></div>
+          <div><div class="auth-stat-num">∞</div><div class="auth-stat-lbl">Students per school</div></div>
+          <div><div class="auth-stat-num">Free</div><div class="auth-stat-lbl">AI tutor for pupils</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right auth panel -->
+    <div class="auth-right">
+      <div class="auth-form-wrap">
+
+        <div id="auth-login">
+          <div class="auth-title">Welcome back</div>
+          <div class="auth-sub">Choose how you are signing in</div>
+
+          <div class="login-type-row">
+            <div class="login-type-btn active" id="ltype-admin" onclick="setLoginType('admin')">
+              <div class="login-type-icon">🏫</div>
+              <div class="login-type-label">Principal / LGA / State</div>
+              <div class="login-type-sub">Email &amp; password</div>
+            </div>
+            <div class="login-type-btn" id="ltype-staff" onclick="setLoginType('staff')">
+              <div class="login-type-icon">👩‍🏫</div>
+              <div class="login-type-label">Teacher / Staff</div>
+              <div class="login-type-sub">Staff ID &amp; PIN</div>
+            </div>
+            <div class="login-type-btn" id="ltype-student" onclick="setLoginType('student')">
+              <div class="login-type-icon">🎓</div>
+              <div class="login-type-label">Student / Parent</div>
+              <div class="login-type-sub">Student ID &amp; PIN</div>
+            </div>
+          </div>
+
+          <div id="admin-login-form">
+            <div class="field"><label>Email address</label><input type="email" id="login-email" placeholder="principal@school.edu.ng"></div>
+            <div class="field"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')loginUser()"></div>
+            <button type="button" class="btn-primary" onclick="loginUser()" style="touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0.1);">Sign in →</button>
+            <div class="auth-switch">New school? <a onclick="showAuth('register')">Create account</a> &nbsp;·&nbsp; <a onclick="showAuth('forgot')">Forgot password</a></div>
+          </div>
+
+          <div id="staff-login-form" style="display:none;">
+            <div class="field">
+              <label>Staff ID</label>
+              <input type="text" id="staff-id-input" class="staff-id-input" placeholder="e.g. ETT-TCH-0001" autocomplete="off" spellcheck="false" style="font-family:monospace;font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;">
+            </div>
+            <div class="field">
+              <label>PIN</label>
+              <input type="text" id="staff-pin-input" placeholder="Enter your PIN" maxlength="12" autocomplete="off" spellcheck="false" style="font-size:18px;font-weight:800;letter-spacing:.15em;text-align:center;font-family:monospace;">
+              <div style="font-size:11px;color:var(--tx3);margin-top:6px;">Your Staff ID and PIN are given to you by your school principal.</div>
+            </div>
+            <button class="btn-primary" onclick="loginStaff()">Sign in →</button>
+            <div style="margin-top:14px;padding:10px 14px;background:var(--sur3);border-radius:var(--rs);font-size:12px;color:var(--tx3);line-height:1.6;">
+              🔒 Your account was created by your school. Contact your principal if you cannot sign in.
+            </div>
+          </div>
+
+          <div id="student-login-form" style="display:none;">
+            <div class="field">
+              <label>Student ID</label>
+              <input type="text" id="student-id-input" class="staff-id-input" placeholder="e.g. ETT-STU-0042" autocomplete="off" spellcheck="false" style="font-family:monospace;font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;">
+              <div style="font-size:11px;color:var(--tx3);margin-top:6px;">This is the Student ID your school gave you at enrolment — not the admission number.</div>
+            </div>
+            <div class="field">
+              <label>Student PIN</label>
+              <input type="text" id="student-pin-input" placeholder="Enter your PIN" maxlength="12" autocomplete="off" spellcheck="false" style="font-size:18px;font-weight:800;letter-spacing:.15em;text-align:center;font-family:monospace;">
+              <div style="font-size:11px;color:var(--tx3);margin-top:6px;">Your school will send this PIN to you via SMS, WhatsApp or email when your child is enrolled.</div>
+            </div>
+            <button class="btn-primary" onclick="loginStudent()">View Report →</button>
+            <div style="margin-top:14px;padding:10px 14px;background:var(--sur3);border-radius:var(--rs);font-size:12px;color:var(--tx3);line-height:1.6;">
+              🔒 If you have lost your login details, contact your child's school directly.
+            </div>
+          </div>
+        </div>
+
+        <div id="auth-register" style="display:none;">
+          <div class="progress-bar"><div class="progress-fill" id="reg-progress" style="width:33%"></div></div>
+          <div id="reg-step1">
+            <div class="step-label">Step 1 of 3 — Your account</div>
+            <div class="auth-title">Create your account</div>
+            <div class="auth-sub">You'll manage your school from this account.</div>
+            <div class="field"><label>Full name</label><input type="text" id="reg-name" placeholder="e.g. Mrs. Blessing Okonkwo"></div>
+            <div class="field">
+              <label>School email address</label>
+              <input type="email" id="reg-email" placeholder="principal@etteschool.edu.ng" oninput="checkCustomEmail(this.value,'reg-email-warning')">
+              <div id="reg-email-warning" style="display:none;font-size:11px;color:var(--red);margin-top:6px;line-height:1.5;"></div>
+              <div style="font-size:11px;color:var(--tx3);margin-top:6px;line-height:1.5;">
+                Must be a school or institutional email (e.g. yourname@yourschool.edu.ng). Gmail, Yahoo and other free providers are not accepted.
+              </div>
+            </div>
+            <div class="field"><label>Password</label><input type="password" id="reg-pass" placeholder="Min. 6 characters"></div>
+            <button class="btn-primary" onclick="regStep(2)">Continue →</button>
+            <div class="auth-switch"><a onclick="showAuth('login')">← Back to sign in</a></div>
+          </div>
+          <div id="reg-step2" style="display:none;">
+            <div class="step-label">Step 2 of 3 — Your school</div>
+            <div class="auth-title">Tell us about your school</div>
+            <div class="field"><label>School name</label><input type="text" id="reg-school" placeholder="e.g. Uyo Community Primary School"></div>
+            <div class="field"><label>School motto (optional)</label><input type="text" id="reg-motto" placeholder="e.g. Knowledge is Power"></div>
+            <div class="field-row">
+              <div class="field"><label>LGA</label><input type="text" id="reg-lga" placeholder="e.g. Uyo"></div>
+              <div class="field"><label>State</label>
+                <select id="reg-state"><option value="">Select...</option><option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT Abuja</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option></select>
+              </div>
+            </div>
+            <div class="field"><label>School type</label>
+              <select id="reg-type"><option value="primary">Public Primary School</option><option value="secondary">Public Secondary School</option><option value="both">Primary &amp; Secondary (Combined)</option><option value="private-primary">Private Primary School</option><option value="private-secondary">Private Secondary School</option></select>
+            </div>
+            <div class="field"><label>Phone number</label><input type="tel" id="reg-phone" placeholder="e.g. 08012345678"></div>
+            <div class="field">
+              <label>School address</label>
+              <input type="text" id="reg-address" placeholder="e.g. 12 Ekpo Street, Uyo">
+              <button type="button" class="btn-sm btn-outline" style="margin-top:8px;width:100%;" onclick="captureSchoolLocation()" id="geo-capture-btn">
+                📍 Use my current location
+              </button>
+              <div id="geo-status" style="font-size:11px;color:var(--tx3);margin-top:6px;line-height:1.5;"></div>
+            </div>
+            <button class="btn-primary" onclick="regStep(3)">Continue →</button>
+            <div class="auth-switch"><a onclick="regStep(1)">← Back</a></div>
+          </div>
+          <div id="reg-step3" style="display:none;">
+            <div class="step-label">Step 3 of 3 — Your role</div>
+            <div class="auth-title">How will you use SchoolTrack?</div>
+            <div class="role-grid" style="grid-template-columns:1fr 1fr 1fr;">
+              <div class="role-card selected" id="role-principal" onclick="selectRole('principal')"><div class="role-icon">🏫</div><div class="role-name">Principal</div><div class="role-desc">Registers a school</div></div>
+              <div class="role-card" id="role-lga" onclick="selectRole('lga')"><div class="role-icon">🏛️</div><div class="role-name">LGA Officer</div><div class="role-desc">All LGA schools</div></div>
+              <div class="role-card" id="role-state" onclick="selectRole('state')"><div class="role-icon">🏦</div><div class="role-name">State Commission</div><div class="role-desc">All LGAs &amp; schools</div></div>
+            </div>
+            <div style="font-size:11px;color:var(--tx3);margin-bottom:16px;line-height:1.6;background:var(--sur2);padding:10px 12px;border-radius:var(--rs);">
+              ℹ️ Teachers, bursars and other staff do not self-register. Once your school is set up, go to <strong>Staff Logins</strong> to create their accounts.
+            </div>
+            <button class="btn-primary" id="reg-submit-btn" onclick="registerUser()">Create account &amp; get started →</button>
+            <div class="auth-switch"><a onclick="regStep(2)">← Back</a></div>
+          </div>
+        </div>
+
+        <div id="auth-forgot" style="display:none;">
+          <div class="auth-title">Reset your password</div>
+          <div class="auth-sub">We'll send a reset link to your email.</div>
+          <div class="field"><label>Email address</label><input type="email" id="forgot-email" placeholder="principal@school.edu.ng"></div>
+          <button class="btn-primary" onclick="forgotPassword()">Send reset link →</button>
+          <div class="auth-switch"><a onclick="showAuth('login')">← Back to sign in</a></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="main-app" id="main-app">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand"><div class="sidebar-brand-icon">🏫</div><div><div class="sidebar-brand-text">SchoolTrack</div><div class="sidebar-brand-sub">Smart School Management</div></div></div>
+      <div class="school-pill"><div class="school-pill-name" id="snav-school-name">Loading...</div><div class="school-pill-meta" id="snav-school-meta">Principal</div></div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <button class="sidebar-item active" id="snav-dashboard" data-tooltip="Dashboard" data-title="Dashboard" onclick="switchScreen('dashboard',this)"><span class="s-icon">📊</span><span class="s-label">Dashboard</span></button>
+      <div class="nav-section">Students</div>
+      <button class="sidebar-item" id="snav-students" data-tooltip="All Students" data-title="All Students" onclick="switchScreen('students',this)"><span class="s-icon">🎓</span><span class="s-label">All Students</span></button>
+      <button class="sidebar-item" id="snav-enrol" data-tooltip="Enrol Student" data-title="Enrol Student" onclick="switchScreen('enrol',this)"><span class="s-icon">✏️</span><span class="s-label">Enrol Student</span></button>
+      <button class="sidebar-item" id="snav-attendance" data-tooltip="Attendance" data-title="Attendance" onclick="switchScreen('attendance',this)"><span class="s-icon">📋</span><span class="s-label">Attendance</span></button>
+      <div class="nav-section">Academics</div>
+      <button class="sidebar-item" id="snav-classes" data-tooltip="Classes" data-title="Classes" onclick="switchScreen('classes',this)"><span class="s-icon">🏛️</span><span class="s-label">Classes</span></button>
+      <button class="sidebar-item" id="snav-subjects" data-tooltip="Subjects" data-title="Subjects" onclick="switchScreen('subjects',this)"><span class="s-icon">📚</span><span class="s-label">Subjects</span></button>
+      <button class="sidebar-item" id="snav-results" data-tooltip="Exam Results" data-title="Exam Results" onclick="switchScreen('results',this)"><span class="s-icon">📝</span><span class="s-label">Exam Results</span></button>
+      <button class="sidebar-item" id="snav-timetable" data-tooltip="Timetable" data-title="Timetable" onclick="switchScreen('timetable',this)"><span class="s-icon">🗓️</span><span class="s-label">Timetable</span></button>
+      <div class="nav-section">Staff</div>
+      <button class="sidebar-item" id="snav-teachers" data-tooltip="Teachers" data-title="Teachers" onclick="switchScreen('teachers',this)"><span class="s-icon">👩‍🏫</span><span class="s-label">Teachers</span></button>
+      <button class="sidebar-item" id="snav-staffmgmt" data-tooltip="Staff Logins" onclick="switchScreen('staffmgmt',this);renderStaffMgmt();"><span class="s-icon">🔑</span><span class="s-label">Staff Logins</span></button>
+      <button class="sidebar-item" id="snav-staffattendance" data-tooltip="Staff Attendance" onclick="switchScreen('staffattendance',this);renderStaffAttendance();"><span class="s-icon">🗓️</span><span class="s-label">Staff Attendance</span></button>
+      <div class="nav-section">Finance</div>
+      <button class="sidebar-item" id="snav-fees" data-tooltip="School Fees" data-title="School Fees" onclick="switchScreen('fees',this)"><span class="s-icon">💰</span><span class="s-label">School Fees</span></button>
+      <button class="sidebar-item" id="snav-expenses" data-tooltip="Expenses" data-title="Expenses" onclick="switchScreen('expenses',this)"><span class="s-icon">📤</span><span class="s-label">Expenses</span></button>
+      <button class="sidebar-item" id="snav-billing" data-tooltip="Billing" data-title="Billing" onclick="switchScreen('billing',this);renderBillingScreen();"><span class="s-icon">💳</span><span class="s-label">Billing</span></button>
+      <div class="nav-section">Reports</div>
+      <button class="sidebar-item" id="snav-reports" data-tooltip="Reports" data-title="Reports" onclick="switchScreen('reports',this)"><span class="s-icon">📈</span><span class="s-label">Reports</span></button>
+      <button class="sidebar-item" id="snav-certificates" data-tooltip="Certificates" data-title="Certificates" onclick="switchScreen('certificates',this)"><span class="s-icon">🎖️</span><span class="s-label">Certificates</span></button>
+      <div class="nav-section">Learning</div>
+      <button class="sidebar-item" id="snav-learn" data-tooltip="Learning Hub" data-title="Learning Hub" onclick="switchScreen('learn',this)" style="background:rgba(232,160,32,.12);border:1px solid rgba(232,160,32,.2);"><span class="s-icon">🧠</span><span style="color:#f6b93b;font-weight:700;">Free Learning Hub</span><span class="nav-badge">FREE</span></button>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="sync-row"><div class="sync-dot" id="sync-dot"></div><span id="sync-label">Connecting...</span></div>
+      <button class="sidebar-item" onclick="signOutUser()" data-tooltip="Sign out" style="color:rgba(255,255,255,.4);margin-top:4px;"><span class="s-icon">🚪</span><span class="s-label">Sign out</span></button>
+    </div>
+  </div>
+
+  <div class="main-area" id="main-area">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" onclick="toggleSidebar()" aria-label="Toggle menu" title="Collapse sidebar"><span></span><span></span><span></span></button>
+        <span class="topbar-title" id="topbar-title">Dashboard</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex:1;max-width:300px;margin:0 auto;">
+        <div class="topbar-school" id="topbar-school-pill">
+          <div class="topbar-school-dot"></div>
+          <span id="topbar-school-name" style="font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Loading...</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-icon-btn" title="Search modules" onclick="showToast('Search coming soon')">🔍</button>
+        <button class="topbar-icon-btn" title="Notifications" onclick="showToast('No new notifications')">🔔</button>
+        <button class="topbar-btn" id="topbar-action-btn" onclick="topbarAction()"></button>
+        <div class="topbar-user-pill" id="topbar-user-pill">
+          <div class="topbar-avatar" id="topbar-avatar" style="width:30px;height:30px;font-size:12px;flex-shrink:0;">D</div>
+          <div style="line-height:1.2;">
+            <div class="topbar-user-name" id="topbar-user-name">User</div>
+            <div class="topbar-user-role" id="topbar-user-role">Principal</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screens">
+      <!-- DASHBOARD -->
+      <div class="screen active" id="screen-dashboard">
+        <div class="page-header"><div class="page-title" id="dash-greeting">Good morning 👋</div><div class="page-sub" id="dash-school-sub">Loading...</div><div class="page-sub" id="dash-other-roles" style="font-weight:600;"></div></div>
+        <div class="metric-grid" id="dash-metric-grid"></div>
+        <div style="font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Quick Actions</div>
+        <div class="qa-grid" id="dash-qa-grid" style="margin-bottom:24px;"></div>
+        <div class="two-col" id="dash-secondary-grid">
+          <div class="card"><div class="card-header"><span class="card-title" id="dash-card1-title">📋 Today's attendance</span><span id="dash-date" style="font-size:11px;color:var(--tx3);"></span></div><div class="card-body" id="dash-card1-body"><div class="empty-state" style="padding:14px 0;"><div class="empty-icon" style="font-size:28px;">📋</div><div class="empty-title" style="font-size:13px;">No roll call yet</div></div></div></div>
+          <div class="card"><div class="card-header"><span class="card-title" id="dash-card2-title">🎓 Recent enrolments</span></div><div class="card-body" id="dash-card2-body"><div style="color:var(--tx3);font-size:13px;">No students yet.</div></div></div>
+        </div>
+      </div>
+
+      <!-- STUDENTS -->
+      <div class="screen" id="screen-students">
+        <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div><div class="page-title">Students</div><div class="page-sub" id="students-count-sub">Loading...</div></div>
+          <button class="btn-sm btn-outline" id="btn-promote-students" style="display:none;" onclick="openPromotionModal()">🎓 Promote to next session</button>
+        </div>
+        <div id="sss-subjects-banner"></div>
+        <div id="students-summary"></div>
+        <div class="search-wrap"><span class="search-icon">🔍</span><input class="search-bar" type="text" placeholder="Search by name, admission number or class..." oninput="filterStudents(this.value)" id="student-search"></div>
+        <div class="chip-row" id="class-filter-row"></div>
+        <div style="margin-bottom:10px;">
+          <span class="chip" id="chip-former-students" onclick="toggleFormerStudentsView()" style="cursor:pointer;">👥 Former students</span>
+        </div>
+        <div id="students-list"></div>
+      </div>
+
+      <!-- ENROL -->
+      <div class="screen" id="screen-enrol">
+        <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div><div class="page-title">Enrol a Student</div><div class="page-sub">Register a new student and capture their fingerprint for biometric attendance.</div></div>
+          <button class="btn-sm btn-outline" onclick="openModal('csv-import-modal')">📤 Bulk import (CSV)</button>
+        </div>
+
+        <div class="enrol-steps" id="enrol-steps">
+          <div class="enrol-step" data-step="1" onclick="goToEnrolStep(1)">
+            <div class="enrol-step-circle">1</div>
+            <div class="enrol-step-label">Personal</div>
+          </div>
+          <div class="enrol-step-line"></div>
+          <div class="enrol-step" data-step="2" onclick="goToEnrolStep(2)">
+            <div class="enrol-step-circle">2</div>
+            <div class="enrol-step-label">Class &amp; Admission</div>
+          </div>
+          <div class="enrol-step-line"></div>
+          <div class="enrol-step" data-step="3" onclick="goToEnrolStep(3)">
+            <div class="enrol-step-circle">3</div>
+            <div class="enrol-step-label">Parent / Guardian</div>
+          </div>
+          <div class="enrol-step-line"></div>
+          <div class="enrol-step" data-step="4" onclick="goToEnrolStep(4)">
+            <div class="enrol-step-circle">4</div>
+            <div class="enrol-step-label">Fingerprint</div>
+          </div>
+        </div>
+
+        <!-- STEP 1: PERSONAL -->
+        <div class="enrol-panel" id="enrol-panel-1">
+          <div class="card"><div class="card-header"><span class="card-title">👤 Personal details</span></div><div class="card-body">
+            <div class="field-row"><div class="field"><label>First name *</label><input type="text" id="enr-fname" placeholder="e.g. Amaka"></div><div class="field"><label>Last name *</label><input type="text" id="enr-lname" placeholder="e.g. Okonkwo"></div></div>
+            <div class="field-row"><div class="field"><label>Date of birth</label><input type="date" id="enr-dob"></div><div class="field"><label>Gender</label><select id="enr-gender"><option value="Female">Female</option><option value="Male">Male</option></select></div></div>
+            <div class="field"><label>Home address</label><input type="text" id="enr-address" placeholder="e.g. 12 Ekpo Street, Uyo"></div>
+            <div class="field"><label>State of origin</label><select id="enr-state-origin"><option value="">Select...</option><option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT Abuja</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option></select></div>
+            <div class="field"><label>Religion</label><select id="enr-religion"><option value="">— Optional —</option><option>Christianity</option><option>Islam</option><option>Traditional</option><option>Other</option></select></div>
+            <div class="field"><label>Medical notes</label><input type="text" id="enr-medical" placeholder="e.g. Asthmatic, wears glasses..."></div>
+          </div></div>
+          <div class="enrol-nav"><span></span><button class="btn-primary enrol-nav-btn" onclick="nextEnrolStep()">Next: Class &amp; Admission →</button></div>
+        </div>
+
+        <!-- STEP 2: CLASS & ADMISSION -->
+        <div class="enrol-panel" id="enrol-panel-2">
+          <div class="card"><div class="card-header"><span class="card-title">🏫 Class &amp; admission</span></div><div class="card-body">
+            <div class="field-row">
+              <div class="field"><label>Class *</label><select id="enr-class" onchange="toggleEnrolDeptField()"><option value="">Select class...</option><optgroup label="Primary"><option>Primary 1</option><option>Primary 2</option><option>Primary 3</option><option>Primary 4</option><option>Primary 5</option><option>Primary 6</option></optgroup><optgroup label="Junior Secondary"><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option></optgroup><optgroup label="Senior Secondary"><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option></optgroup></select></div>
+              <div class="field"><label>Admission no.</label><input type="text" id="enr-adm" placeholder="Auto-generated"><div style="font-size:11px;color:var(--tx3);margin-top:4px;">Leave blank to auto-generate as SCHOOLCODE/YEAR/NUMBER (e.g. ETT/26/0001) — SSS students include department: SCHOOLCODE/YEAR/DEPT/NUMBER (e.g. ETT/26/SCI/0001). Unique to this school.</div></div>
+            </div>
+            <div class="field-row" id="enr-department-row" style="display:none;">
+              <div class="field"><label>Department *</label><select id="enr-department" onchange="renderEnrolSubjectPicker()"></select></div>
+            </div>
+            <div id="enr-subjects-block" style="display:none;">
+              <div class="field" style="margin-bottom:10px;"><label>Core subjects (compulsory)</label><div id="enr-core-subjects" style="font-size:13px;color:var(--tx2);padding:8px 10px;background:var(--bg2);border-radius:8px;"></div></div>
+              <div class="field" style="margin-bottom:10px;"><label>Elective subjects (choose any)</label><div id="enr-electives-list" style="display:flex;flex-direction:column;gap:4px;"></div></div>
+              <div class="field"><label>Skilled / vocational subject (choose one)</label><div id="enr-skilled-list" style="display:flex;flex-direction:column;gap:4px;"></div></div>
+            </div>
+            <div class="field-row"><div class="field"><label>Year admitted</label><select id="enr-year"><option>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option></select></div><div class="field"><label>Previous school</label><input type="text" id="enr-prev" placeholder="Optional"></div></div>
+          </div></div>
+          <div class="enrol-nav"><button class="btn-sm btn-outline enrol-nav-btn" onclick="prevEnrolStep()">← Back</button><button class="btn-primary enrol-nav-btn" onclick="nextEnrolStep()">Next: Parent / Guardian →</button></div>
+        </div>
+
+        <!-- STEP 3: PARENT / GUARDIAN -->
+        <div class="enrol-panel" id="enrol-panel-3">
+          <div class="card"><div class="card-header"><span class="card-title">👨‍👩‍👧 Parent / Guardian</span></div><div class="card-body">
+            <div class="field"><label>Parent/guardian name *</label><input type="text" id="enr-parent" placeholder="e.g. Mr. Emmanuel Okonkwo"></div>
+            <div class="field-row"><div class="field"><label>Phone number *</label><input type="tel" id="enr-phone" placeholder="08012345678"></div><div class="field"><label>Relationship</label><select id="enr-rel"><option>Father</option><option>Mother</option><option>Guardian</option><option>Uncle</option><option>Aunt</option><option>Other</option></select></div></div>
+            <div class="field"><label>Parent email</label><input type="email" id="enr-parent-email" placeholder="parent@email.com (optional)"></div>
+            <div class="field"><label>Parent occupation</label><input type="text" id="enr-parent-occ" placeholder="e.g. Farmer, Civil servant"></div>
+          </div></div>
+          <div class="enrol-nav"><button class="btn-sm btn-outline enrol-nav-btn" onclick="prevEnrolStep()">← Back</button><button class="btn-primary enrol-nav-btn" onclick="nextEnrolStep()">Next: Fingerprint →</button></div>
+        </div>
+
+        <!-- STEP 4: FINGERPRINT + REVIEW -->
+        <div class="enrol-panel" id="enrol-panel-4">
+          <div class="card"><div class="card-header"><span class="card-title">✅ Review</span></div><div class="card-body" id="enrol-review-content"></div></div>
+          <div class="card"><div class="card-header"><span class="card-title">👆 Fingerprint registration</span></div><div class="card-body">
+            <div style="font-size:13px;color:var(--tx2);margin-bottom:14px;line-height:1.6;">Tap finger slots below to simulate capture. A real USB scanner will connect automatically via WebUSB.</div>
+            <div class="fp-scanner" id="fp-box" onclick="simulateScan()"><div class="fp-icon" id="fp-icon">👆</div><div class="fp-label" id="fp-label">Tap to scan fingerprint</div><div class="fp-sub" id="fp-sub">Place finger on the scanner device</div></div>
+            <div class="fp-fingers" id="fp-fingers">
+              <div class="fp-finger" id="fp-f0" onclick="scanFinger(0)">R.Thumb</div>
+              <div class="fp-finger" id="fp-f1" onclick="scanFinger(1)">R.Index</div>
+              <div class="fp-finger" id="fp-f2" onclick="scanFinger(2)">R.Mid</div>
+              <div class="fp-finger" id="fp-f3" onclick="scanFinger(3)">R.Ring</div>
+              <div class="fp-finger" id="fp-f4" onclick="scanFinger(4)">R.Little</div>
+            </div>
+            <div style="font-size:12px;color:var(--tx3);text-align:center;">Minimum 2 fingers required.</div>
+          </div></div>
+          <div class="enrol-nav"><button class="btn-sm btn-outline enrol-nav-btn" onclick="prevEnrolStep()">← Back</button><button class="btn-primary enrol-nav-btn" onclick="enrolStudent()">💾 Save &amp; Enrol Student</button></div>
+        </div>
+      </div>
+
+      <!-- ATTENDANCE -->
+      <div class="screen" id="screen-attendance">
+        <div class="page-header"><div class="page-title">Attendance</div><div class="page-sub" id="att-date-sub">Take today's roll call</div></div>
+        <div class="att-summary">
+          <div class="att-sum-card"><div class="att-sum-num" id="att-total" style="color:var(--navy);">0</div><div class="att-sum-lbl">Total</div></div>
+          <div class="att-sum-card"><div class="att-sum-num" id="att-present-count" style="color:var(--green);">0</div><div class="att-sum-lbl">Present</div></div>
+          <div class="att-sum-card"><div class="att-sum-num" id="att-absent-count" style="color:var(--red);">0</div><div class="att-sum-lbl">Absent</div></div>
+          <div class="att-sum-card"><div class="att-sum-num" id="att-late-count" style="color:var(--amber);">0</div><div class="att-sum-lbl">Late</div></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <div class="chip-row" id="att-class-filter" style="margin:0;"></div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="att-viewonly-badge" style="display:none;font-size:11px;font-weight:700;color:var(--tx3);background:var(--sur3);padding:6px 12px;border-radius:20px;">👁 View only — your role can't mark attendance</span>
+            <button class="btn-sm btn-green" id="att-btn-allpresent" onclick="markAllPresent()" style="color:#fff;">✓ All present</button>
+            <button class="btn-sm btn-gold" onclick="openModal('fp-scan-modal')" style="color:#fff;">👆 Fingerprint gate</button>
+            <button class="btn-sm btn-navy" id="att-btn-save" onclick="saveAttendance()" style="color:#fff;">💾 Save</button>
+          </div>
+        </div>
+        <div class="att-grid" id="att-grid"></div>
+      </div>
+
+      <!-- CLASSES -->
+      <div class="screen" id="screen-classes">
+        <div class="page-header">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div><div class="page-title">Classes</div><div class="page-sub">Manage class levels and arms. Click a level to expand, then add arms or open a class.</div></div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="session-badge" id="current-session-badge">2025/2026 Session</span>
+              <select id="active-term-select" onchange="setActiveTerm(this.value)" style="font-size:12px;font-weight:700;border-radius:20px;padding:6px 12px;border:1.5px solid var(--bor);">
+                <option value="first">First Term</option>
+                <option value="second">Second Term</option>
+                <option value="third">Third Term</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="classes-list"></div>
+      </div>
+
+      <!-- CLASS DETAIL -->
+      <div class="screen" id="screen-class-detail">
+        <div id="class-detail-content"></div>
+      </div>
+
+      <!-- STUDENT PROFILE -->
+      <div class="screen" id="screen-student-profile">
+        <div id="student-profile-content"></div>
+      </div>
+
+      <!-- STUDENT/PARENT PORTAL (separate from main-app, rendered standalone) -->
+
+      <!-- SUBJECTS -->
+      <div class="screen" id="screen-subjects">
+        <div class="page-header"><div class="page-title">Subjects</div><div class="page-sub">Subjects offered at this school per level.</div></div>
+        <div id="sss-departments-mgmt"></div>
+        <div class="three-col" style="margin-bottom:16px;">
+          <div class="card"><div class="card-header"><span class="card-title">📚 Primary</span></div><div class="card-body" id="primary-subjects-list"></div></div>
+          <div class="card"><div class="card-header"><span class="card-title">📚 Junior Secondary</span></div><div class="card-body" id="jss-subjects-list"></div></div>
+          <div class="card">
+            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span class="card-title">📚 Senior Secondary</span>
+              <select id="sss-subjects-dept-select" onchange="setSubjectsMgmtDept(this.value)" style="width:auto;font-size:12px;padding:4px 8px;"></select>
+            </div>
+            <div class="card-body" id="sss-subjects-list"></div>
+          </div>
+        </div>
+        <div class="card"><div class="card-header"><span class="card-title">➕ Add subject</span></div><div class="card-body">
+          <div class="field-row">
+            <div class="field"><label>Subject name</label><input type="text" id="sub-name" placeholder="e.g. Basic Science"></div>
+            <div class="field"><label>Level</label><select id="sub-level" onchange="toggleSubDeptField()"><option value="primary">Primary</option><option value="jss">Junior Secondary</option><option value="sss">Senior Secondary</option></select></div>
+          </div>
+          <div class="field" id="sub-dept-row" style="display:none;"><label>Department</label><select id="sub-department"></select></div>
+          <button class="btn-sm btn-navy" onclick="addSubject()" style="color:#fff;">Add Subject</button>
+        </div></div>
+
+        <div style="margin-bottom:16px;font-size:14px;font-weight:700;color:var(--tx);">SSS elective &amp; skilled subjects</div>
+        <div id="subject-pools-mgmt"></div>
+      </div>
+
+      <!-- EXAM RESULTS -->
+      <div class="screen" id="screen-results">
+        <div class="page-header"><div class="page-title">Exam Results</div><div class="page-sub">Record CA and terminal exam scores per student per subject.</div></div>
+        <div class="card" style="margin-bottom:16px;"><div class="card-header"><span class="card-title">🔍 Select class &amp; term</span></div><div class="card-body">
+          <div class="field-row">
+            <div class="field"><label>Class</label><select id="res-class" onchange="loadResultsClass()"><option value="">Select class...</option><option>Primary 1</option><option>Primary 2</option><option>Primary 3</option><option>Primary 4</option><option>Primary 5</option><option>Primary 6</option><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option></select></div>
+            <div class="field"><label>Term</label><select id="res-term" onchange="loadResultsClass()"><option value="first">First Term</option><option value="second">Second Term</option><option value="third">Third Term</option></select></div>
+          </div>
+        </div></div>
+        <div id="results-content"><div class="empty-state"><div class="empty-icon">📝</div><div class="empty-title">Select a class above to enter results</div></div></div>
+      </div>
+
+      <!-- TIMETABLE -->
+      <div class="screen" id="screen-timetable">
+        <div class="page-header"><div class="page-title">Timetable</div><div class="page-sub">Weekly class schedule builder.</div></div>
+        <div class="empty-state"><div class="empty-icon">🗓️</div><div class="empty-title">Timetable builder — Phase 2</div><div class="empty-sub">Visual drag-and-drop timetable builder coming in the next update.</div></div>
+      </div>
+
+      <!-- TEACHERS -->
+      <div class="screen" id="screen-teachers">
+        <div class="page-header"><div class="page-title">Teachers</div><div class="page-sub">Staff register, qualifications and class assignments.</div></div>
+        <button class="btn-sm btn-navy" style="color:#fff;margin-bottom:16px;" onclick="openModal('teacher-modal');renderTeacherSubjectChecklist();">+ Add Teacher</button>
+        <div id="teachers-list"></div>
+      </div>
+
+      <!-- STAFF LOGINS -->
+      <div class="screen" id="screen-staffmgmt">
+        <div class="page-header">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div class="page-title">Staff Logins</div>
+              <div class="page-sub">Manage Staff IDs and individual PINs. Each staff member signs in with their own Staff ID + their own PIN.</div>
+            </div>
+            <button class="btn-sm btn-navy" style="color:#fff;" onclick="openModal('create-staff-modal')">+ Create staff login</button>
+          </div>
+        </div>
+
+        <!-- How it works -->
+        <div style="background:linear-gradient(135deg,var(--navy),var(--navy-mid));border-radius:var(--r);padding:16px 20px;margin-bottom:20px;color:#fff;display:flex;align-items:flex-start;gap:14px;">
+          <div style="font-size:28px;flex-shrink:0;">🔑</div>
+          <div>
+            <div style="font-size:14px;font-weight:700;margin-bottom:4px;">How staff login works</div>
+            <div style="font-size:12px;color:rgba(255,255,255,.75);line-height:1.7;">
+              1. Create a staff account below → system generates a permanent Staff ID <strong>and an individual PIN just for them</strong>.<br>
+              2. Share their Staff ID and PIN with them via WhatsApp.<br>
+              3. Teacher opens SchoolTrack → taps "Teacher / Staff" → enters their own ID and PIN → goes straight to their dashboard.<br>
+              4. Forgot their PIN, or worried it leaked? Click "🔁 Reset PIN" on just that one staff member — nobody else is affected.<br>
+              5. To remove access entirely: revoke the staff account instantly.
+            </div>
+          </div>
+        </div>
+
+        <!-- Teachers needing a login key -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <span class="card-title">👩‍🏫 Teachers — generate a key</span>
+            <span id="staff-to-link-count-badge" class="badge badge-blue">0</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div id="staff-to-link-list">
+              <div class="empty-state" style="padding:32px 20px;">
+                <div class="empty-icon">👩‍🏫</div>
+                <div class="empty-title">No teachers yet</div>
+                <div class="empty-sub">Add teachers from the Teachers page — they'll show up here so you can generate their Staff ID with one click.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Staff accounts list -->
+        <div id="staff-missing-pin-banner" style="display:none;align-items:center;gap:12px;background:#fef3c7;border:1px solid #fbbf24;border-radius:var(--rs);padding:12px 14px;margin-bottom:14px;font-size:12px;color:#92400e;"></div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">👤 Staff accounts</span>
+            <span id="staff-count-badge" class="badge badge-blue">0 accounts</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div id="staff-accounts-list">
+              <div class="empty-state" style="padding:32px 20px;">
+                <div class="empty-icon">🔑</div>
+                <div class="empty-title">No staff accounts yet</div>
+                <div class="empty-sub">Click "+ Create staff login" to give a teacher their Staff ID.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAFF ATTENDANCE -->
+      <div class="screen" id="screen-staffattendance">
+        <div class="page-header">
+          <div class="page-title">Staff Attendance</div>
+          <div class="page-sub">Daily clock-in record for teachers and staff. Biometric capture coming soon — for now, staff sign in manually or the principal marks attendance.</div>
+        </div>
+        <div class="att-summary">
+          <div class="att-sum-card"><div class="att-sum-num" id="satt-total" style="color:var(--navy);">0</div><div class="att-sum-lbl">Total Staff</div></div>
+          <div class="att-sum-card"><div class="att-sum-num" id="satt-present-count" style="color:var(--green);">0</div><div class="att-sum-lbl">Present</div></div>
+          <div class="att-sum-card"><div class="att-sum-num" id="satt-absent-count" style="color:var(--red);">0</div><div class="att-sum-lbl">Absent</div></div>
+          <div class="att-sum-card"><div class="att-sum-num" id="satt-late-count" style="color:var(--amber);">0</div><div class="att-sum-lbl">Late</div></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px;">
+          <button class="btn-sm btn-green" style="color:#fff;" onclick="markAllStaffPresent()">✓ All present</button>
+          <button class="btn-sm btn-navy" style="color:#fff;" onclick="saveStaffAttendance()">💾 Save</button>
+        </div>
+        <div class="att-grid" id="satt-grid"></div>
+      </div>
+
+      <div class="screen" id="screen-fees">
+        <div class="page-header"><div class="page-title">School Fees</div><div class="page-sub">Per-class fee structures, collection, and transaction history.</div></div>
+        <div class="term-selector">
+          <button class="term-btn active" id="feetab-dashboard" onclick="setFeeTab('dashboard')">📊 Dashboard</button>
+          <button class="term-btn" id="feetab-types" onclick="setFeeTab('types')">🏷️ Fee Types</button>
+          <button class="term-btn" id="feetab-structures" onclick="setFeeTab('structures')">🏛️ Class Structures</button>
+          <button class="term-btn" id="feetab-collect" onclick="setFeeTab('collect')">💰 Collect Fees</button>
+          <button class="term-btn" id="feetab-ledger" onclick="setFeeTab('ledger')">📋 All Transactions</button>
+        </div>
+        <div id="fees-tab-content"></div>
+      </div>
+
+      <!-- EXPENSES -->
+      <div class="screen" id="screen-expenses">
+        <div class="page-header"><div class="page-title">Expenses</div><div class="page-sub">Track school running costs and operational expenses.</div></div>
+        <div class="card"><div class="card-header"><span class="card-title">📤 Log an expense</span></div><div class="card-body">
+          <div class="field-row"><div class="field"><label>Description</label><input type="text" id="exp-desc" placeholder="e.g. Chalk and markers"></div><div class="field"><label>Category</label><select id="exp-cat"><option>Stationery</option><option>Maintenance</option><option>Utilities</option><option>Salaries</option><option>Events</option><option>Equipment</option><option>Other</option></select></div></div>
+          <div class="field-row"><div class="field"><label>Amount (₦)</label><input type="number" id="exp-amount" placeholder="e.g. 3500"></div><div class="field"><label>Date</label><input type="date" id="exp-date"></div></div>
+          <button class="btn-sm btn-navy" onclick="recordExpense()" style="color:#fff;">Record Expense</button>
+        </div></div>
+        <div class="card"><div class="card-header"><span class="card-title">📋 Expense log</span></div><div class="card-body" id="expenses-list"><div style="color:var(--tx3);font-size:13px;">No expenses yet.</div></div></div>
+      </div>
+
+      <!-- BILLING -->
+      <div class="screen" id="screen-billing">
+        <div class="page-header"><div class="page-title">Billing</div><div class="page-sub">Your SchoolTrack subscription.</div></div>
+        <div id="billing-content"></div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="screen" id="screen-reports">
+        <div class="page-header"><div class="page-title">Reports</div><div class="page-sub">School performance overview and analytics.</div></div>
+        <div id="reports-content"></div>
+      </div>
+
+      <!-- CERTIFICATES -->
+      <div class="screen" id="screen-certificates">
+        <div class="page-header"><div class="page-title">Certificates</div><div class="page-sub">Generate student certificates and letters.</div></div>
+
+        <div class="card no-print">
+          <div class="card-header"><span class="card-title">🎖️ Certificate Generator</span></div>
+          <div class="card-body">
+            <div class="field-row">
+              <div class="field"><label>Student</label><select id="cert-student" onchange="renderCertificatePreview()"><option value="">Select a student...</option></select></div>
+              <div class="field"><label>Certificate type</label><select id="cert-type" onchange="renderCertificatePreview()">
+                <option value="leaving">School Leaving Certificate</option>
+                <option value="testimonial">Character Reference / Testimonial</option>
+                <option value="merit">Merit Award</option>
+              </select></div>
+            </div>
+            <div class="field" id="cert-merit-field" style="display:none;"><label>Award reason</label><input type="text" id="cert-merit-reason" placeholder="e.g. Outstanding performance in Inter-house Sports" oninput="renderCertificatePreview()"></div>
+            <button class="btn-sm btn-navy" style="color:#fff;" onclick="window.print()">🖨️ Print / Save as PDF</button>
+            <div style="font-size:11px;color:var(--tx3);margin-top:6px;">Uses your browser's print dialog — choose "Save as PDF" as the destination to download it as a file.</div>
+          </div>
+        </div>
+
+        <div id="certificate-print-area">
+          <div class="empty-state" id="cert-empty-state"><div class="empty-icon">🎖️</div><div class="empty-title">Select a student above</div><div class="empty-sub">A preview of the certificate will appear here, ready to print.</div></div>
+          <div id="cert-preview-content" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- LEARNING HUB -->
+      <div class="screen" id="screen-learn">
+        <div class="learn-hero">
+          <div style="font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;">Free for every registered student</div>
+          <div style="font-family:var(--font-serif);font-size:26px;color:#fff;margin-bottom:8px;">Learning Hub 🧠</div>
+          <div style="font-size:13px;color:rgba(255,255,255,.7);line-height:1.7;max-width:560px;">Every student enrolled in this school gets access to free learning tools, AI tutoring and past questions. No data cost. No textbooks needed.</div>
+        </div>
+        <div class="learn-grid">
+          <div class="learn-card" onclick="openLearningTool('khanacademy')"><div class="learn-card-icon">📐</div><div class="learn-card-title">Khan Academy</div><div class="learn-card-sub">Maths, Science, English — free forever</div></div>
+          <div class="learn-card" onclick="openLearningTool('pastquestions')"><div class="learn-card-icon">📚</div><div class="learn-card-title">Past Questions</div><div class="learn-card-sub">WAEC &amp; NECO 2010–2024</div></div>
+          <div class="learn-card" onclick="openLearningTool('aitutor')"><div class="learn-card-icon">🤖</div><div class="learn-card-title">AI Tutor</div><div class="learn-card-sub">Ask any question, get an explanation</div></div>
+          <div class="learn-card" onclick="openLearningTool('library')"><div class="learn-card-icon">📖</div><div class="learn-card-title">Digital Library</div><div class="learn-card-sub">Free books and reading materials</div></div>
+          <div class="learn-card" onclick="openLearningTool('youtube')"><div class="learn-card-icon">▶️</div><div class="learn-card-title">Video Lessons</div><div class="learn-card-sub">Curated curriculum videos</div></div>
+          <div class="learn-card" onclick="openLearningTool('games')"><div class="learn-card-icon">🎮</div><div class="learn-card-title">Math Games</div><div class="learn-card-sub">Learn through interactive play</div></div>
+        </div>
+        <div class="card" id="ai-tutor-section" style="display:none;">
+          <div class="card-header"><span class="card-title">🤖 AI Tutor — ask anything</span><button class="btn-sm btn-outline" onclick="document.getElementById('ai-tutor-section').style.display='none'">Close</button></div>
+          <div class="card-body">
+            <div id="ai-tutor-messages" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:14px;min-height:80px;">
+              <div class="ai-msg-bot">👋 Hello! I'm your SchoolTrack AI Tutor. Ask me to explain any topic — Maths, English, Science, Social Studies, or anything from your school syllabus.</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="ai-tutor-input" placeholder="e.g. Explain photosynthesis simply..." style="flex:1;" onkeydown="if(event.key==='Enter')sendTutorMessage()">
+              <button onclick="sendTutorMessage()" class="btn-sm btn-navy" style="color:#fff;padding:10px 18px;">Ask →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- STUDENT / PARENT PORTAL — fully standalone, no admin sidebar -->
+<div id="student-portal" style="display:none;position:fixed;inset:0;z-index:90;background:var(--bg);overflow-y:auto;">
+  <div style="background:var(--navy);padding:16px 20px;position:sticky;top:0;z-index:5;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:34px;height:34px;background:var(--gold);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;">🏫</div>
+        <div>
+          <div style="font-size:14px;font-weight:800;color:#fff;">SchoolTrack</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.5);">Student / Parent Portal</div>
+        </div>
+      </div>
+      <button class="btn-sm" style="background:rgba(255,255,255,.12);color:#fff;" onclick="signOutStudentPortal()">Sign out</button>
+    </div>
+    <div id="portal-nav-tabs" style="display:flex;gap:8px;">
+      <button class="btn-sm portal-tab active" data-view="report" onclick="showPortalView('report')" style="background:rgba(255,255,255,.12);color:#fff;">📋 Report Card</button>
+      <button class="btn-sm portal-tab" data-view="learn" onclick="showPortalView('learn')" style="background:rgba(255,255,255,.12);color:#fff;">🧠 Learning Hub</button>
+      <button class="btn-sm portal-tab" data-view="handbook" onclick="showPortalView('handbook')" style="background:rgba(255,255,255,.12);color:#fff;">📖 Handbook</button>
+    </div>
+  </div>
+  <div id="student-portal-content" style="max-width:900px;margin:0 auto;padding:20px 16px 60px;"></div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="fp-scan-modal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header"><span class="modal-title">👆 Gate Fingerprint Scan</span><button class="modal-close" onclick="closeModal('fp-scan-modal')">×</button></div>
+    <div class="modal-body" style="text-align:center;">
+      <div style="font-size:13px;color:var(--tx2);margin-bottom:16px;line-height:1.6;">Student places finger on the scanner. SchoolTrack identifies them and marks attendance automatically.</div>
+      <div class="fp-scanner" id="gate-fp-box" onclick="simulateGateScan()"><div class="fp-icon">👆</div><div class="fp-label">Waiting for fingerprint...</div><div class="fp-sub">Student presses finger on device</div></div>
+      <div id="gate-scan-result" style="margin-top:14px;min-height:70px;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="promotion-modal">
+  <div class="modal"><div class="modal-header"><span class="modal-title">🎓 Promote Students to Next Session</span><button class="modal-close" onclick="closeModal('promotion-modal')">×</button></div>
+  <div class="modal-body">
+    <div style="font-size:12px;color:var(--tx2);background:var(--navy-pale);border-radius:var(--rs);padding:10px 12px;margin-bottom:14px;line-height:1.6;">
+      Every student moves up one class level. SSS 3 students graduate and are removed from active class rosters, but their records (fees, results, report cards) are kept. This cannot be easily undone — review the preview below before confirming.
+    </div>
+    <div class="field"><label>New session label</label><input type="text" id="promo-new-session" placeholder="e.g. 2026/2027"></div>
+    <div id="promo-preview" style="margin-top:12px;"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn-sm btn-outline" onclick="closeModal('promotion-modal')">Cancel</button>
+    <button class="btn-sm btn-danger" id="promo-confirm-btn" onclick="confirmPromotion()">Promote all students</button>
+  </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="assign-sss-subjects-modal">
+  <div class="modal"><div class="modal-header"><span class="modal-title">🎯 Assign SSS Department &amp; Subjects</span><button class="modal-close" onclick="closeModal('assign-sss-subjects-modal')">×</button></div>
+  <div class="modal-body">
+    <div style="font-size:12px;color:var(--tx3);margin-bottom:10px;" id="assign-sss-progress"></div>
+    <div id="assign-sss-form"></div>
+  </div>
+  <div class="modal-footer" id="assign-sss-actions">
+    <button class="btn-sm btn-outline" onclick="skipSSSAssignment()">Skip for now</button>
+    <button class="btn-sm btn-navy" style="color:#fff;" onclick="saveSSSAssignment()">Save &amp; Next</button>
+  </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="change-student-subjects-modal">
+  <div class="modal"><div class="modal-header"><span class="modal-title">🔁 Change Subjects</span><button class="modal-close" onclick="closeModal('change-student-subjects-modal')">×</button></div>
+  <div class="modal-body">
+    <div id="csub-form"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn-sm btn-outline" onclick="closeModal('change-student-subjects-modal')">Cancel</button>
+    <button class="btn-sm btn-navy" style="color:#fff;" onclick="saveChangeStudentSubjects()">💾 Save</button>
+  </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="csv-import-modal">
+  <div class="modal"><div class="modal-header"><span class="modal-title">📤 Bulk Import Students (CSV)</span><button class="modal-close" onclick="closeModal('csv-import-modal')">×</button></div>
+  <div class="modal-body">
+    <div style="font-size:12px;color:var(--tx2);background:var(--navy-pale);border-radius:var(--rs);padding:10px 12px;margin-bottom:14px;line-height:1.6;">
+      For schools onboarding an existing student list. Required columns: <strong>firstName, lastName, class</strong>. Optional: gender, dob (YYYY-MM-DD), parentName, parentPhone, parentRel, parentEmail, address, stateOrigin, religion, medical, prevSchool. Admission numbers and Student IDs are auto-generated. Fingerprints aren't captured here — register them later from each student's profile.
+      <div style="margin-top:6px;"><a onclick="downloadCsvTemplate()" style="color:var(--navy-light);cursor:pointer;font-weight:600;">⬇ Download CSV template</a></div>
+    </div>
+    <div class="field"><label>CSV file</label><input type="file" id="csv-import-file" accept=".csv,text/csv" onchange="handleCsvFileSelected(this)"></div>
+    <div id="csv-import-preview"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn-sm btn-outline" onclick="closeModal('csv-import-modal')">Cancel</button>
+    <button class="btn-sm btn-navy" style="color:#fff;" id="csv-import-btn" onclick="confirmCsvImport()" disabled>Import students</button>
+  </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="status-change-modal">
+  <div class="modal"><div class="modal-header"><span class="modal-title" id="status-change-title">Transfer / Withdraw Student</span><button class="modal-close" onclick="closeModal('status-change-modal')">×</button></div>
+  <div class="modal-body">
+    <div class="field"><label>Reason</label><select id="status-change-reason">
+      <option value="transferred">Transferred to another school</option>
+      <option value="withdrawn">Withdrawn / dropped out</option>
+    </select></div>
+    <div class="field"><label>Effective date</label><input type="date" id="status-change-date"></div>
+    <div class="field"><label>Notes (optional)</label><textarea id="status-change-notes" rows="2" placeholder="e.g. Family relocated to Lagos"></textarea></div>
+    <div style="font-size:12px;color:var(--tx3);line-height:1.5;">This removes the student from active class rosters, attendance and results entry, but keeps every past record intact. You can reverse this later from the Former Students list.</div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn-sm btn-outline" onclick="closeModal('status-change-modal')">Cancel</button>
+    <button class="btn-sm btn-danger" onclick="confirmStatusChange()">Confirm</button>
+  </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="teacher-modal">
+  <div class="modal"><div class="modal-header"><span class="modal-title">Add Teacher</span><button class="modal-close" onclick="closeModal('teacher-modal')">×</button></div>
+  <div class="modal-body">
+    <div class="field"><label>Full name *</label><input type="text" id="t-name" placeholder="e.g. Mr. Emeka Eze"></div>
+    <div class="field-row"><div class="field"><label>Phone *</label><input type="tel" id="t-phone" placeholder="08012345678"></div><div class="field"><label>Email</label><input type="email" id="t-email" placeholder="teacher@school.ng"></div></div>
+    <div class="field-row"><div class="field"><label>Qualification</label><select id="t-qual"><option>NCE</option><option>B.Ed</option><option>B.Sc + PGDE</option><option>M.Ed</option><option>OND</option><option>SSCE</option></select></div><div class="field"><label>Gender</label><select id="t-gender"><option>Male</option><option>Female</option></select></div></div>
+    <div class="field"><label>Class assigned</label><select id="t-class" onchange="renderTeacherSubjectChecklist()"><option value="">— Not assigned —</option><option>Primary 1</option><option>Primary 2</option><option>Primary 3</option><option>Primary 4</option><option>Primary 5</option><option>Primary 6</option><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option></select></div>
+    <div class="field">
+      <label>Role(s) *</label>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;padding:8px 0;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:400;color:var(--tx2);"><input type="checkbox" id="t-role-ct" style="width:auto;"> Class Teacher</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:400;color:var(--tx2);"><input type="checkbox" id="t-role-st" style="width:auto;"> Subject Teacher</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:400;color:var(--tx2);"><input type="checkbox" id="t-role-hod" style="width:auto;"> HOD</label>
+      </div>
+      <div style="font-size:11px;color:var(--tx3);">Check all that apply — a staff member can hold more than one role.</div>
+    </div>
+    <div class="field">
+      <label>Subjects taught</label>
+      <div id="t-subjects-checklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;max-height:160px;overflow-y:auto;border:1.5px solid var(--bor);border-radius:var(--rs);padding:10px 12px;">
+        <div style="font-size:12px;color:var(--tx3);grid-column:1/-1;">Select a class above to see its subjects.</div>
+      </div>
+    </div>
+    <div class="field"><label>Date of employment</label><input type="date" id="t-doe"></div>
+  </div>
+  <div class="modal-footer"><button class="btn-sm btn-outline" onclick="closeModal('teacher-modal')">Cancel</button><button class="btn-sm btn-navy" style="color:#fff;" onclick="saveTeacher()">Save teacher</button></div></div>
+</div>
+
+<div class="modal-overlay" id="create-staff-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Create Staff Login</span>
+      <button class="modal-close" onclick="closeModal('create-staff-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--navy-pale);border:1px solid rgba(37,99,168,.15);border-radius:var(--rs);padding:12px 14px;margin-bottom:18px;font-size:12px;color:var(--navy-mid);line-height:1.6;">
+        This creates a <strong>Staff ID</strong> and a unique individual <strong>PIN</strong> for this staff member — nobody else shares it. They'll use this ID + PIN to sign in. The account is linked to their assigned class automatically.
+      </div>
+      <input type="hidden" id="cs-linked-teacher-id" value="">
+      <div class="field"><label>Full name *</label><input type="text" id="cs-name" placeholder="e.g. Mrs. Grace Ekong"></div>
+      <div class="field-row">
+        <div class="field"><label>Phone number</label><input type="tel" id="cs-phone" placeholder="08012345678"></div>
+        <div class="field"><label>Management / Admin role</label>
+          <select id="cs-mgmt-role" onchange="toggleDeptField('cs')">
+            <option value="">— None (teaching staff only) —</option>
+            <optgroup label="Management">
+              <option value="vp-academics">Vice Principal (Academics)</option>
+              <option value="vp-admin">Vice Principal (Administration)</option>
+            </optgroup>
+            <optgroup label="Administrative Staff">
+              <option value="secretary">Secretary</option>
+              <option value="admin">Admin Staff</option>
+            </optgroup>
+            <optgroup label="Finance Staff">
+              <option value="bursar">Bursar</option>
+            </optgroup>
+            <optgroup label="Academic Staff">
+              <option value="exam-board">Exam Board</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Teaching role(s)</label>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;padding:10px 12px;border:1.5px solid var(--bor);border-radius:var(--rs);">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;font-size:13px;"><input type="checkbox" id="cs-role-teacher" onchange="onClassTeacherCheck('cs')" style="width:auto;"> Class Teacher</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;font-size:13px;"><input type="checkbox" id="cs-role-yeartutor" onchange="onYearTutorCheck('cs')" style="width:auto;"> Year Tutor</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;font-size:13px;"><input type="checkbox" id="cs-role-hod" onchange="onHodCheck('cs')" style="width:auto;"> HOD</label>
+        </div>
+        <div style="font-size:11px;color:var(--tx3);margin-top:6px;">Every teaching staff member is automatically a Subject Teacher — including a VP given a teaching role. Year Tutor requires Class Teacher too; a staff member can't be both Year Tutor and HOD.</div>
+      </div>
+      <div class="field" id="cs-dept-field" style="display:none;">
+        <label>Department (HOD only)</label>
+        <select id="cs-department">
+          <option value="">— Select department —</option>
+          <option>Mathematics</option>
+          <option>Science</option>
+          <option>Vocational</option>
+          <option>Humanities</option>
+          <option>Arts and Social Sciences</option>
+        </select>
+      </div>
+      <div class="field"><label>Class assigned</label>
+        <select id="cs-class" onchange="onStaffClassChange('cs')">
+          <option value="">— Select class —</option>
+          <option>Primary 1</option><option>Primary 2</option><option>Primary 3</option>
+          <option>Primary 4</option><option>Primary 5</option><option>Primary 6</option>
+          <option>JSS 1</option><option>JSS 2</option><option>JSS 3</option>
+          <option>SSS 1</option><option>SSS 2</option><option>SSS 3</option>
+        </select>
+        <div style="font-size:11px;color:var(--tx3);margin-top:4px;">Required for Class Teacher/Year Tutor — this is their homeroom class. A Subject Teacher's gradebook access comes from the subject assignments below instead, and doesn't need to match this.</div>
+      </div>
+      <div class="field" id="cs-primary-allsubj-field" style="display:none;">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:400;">
+          <input type="checkbox" id="cs-primary-allsubj" onchange="onPrimaryAllSubjectsToggle('cs')" style="width:auto;">
+          Teaches ALL subjects in this class (standard for Primary 1–3; switch off if this school splits subjects from Primary 4)
+        </label>
+      </div>
+      <div class="field" id="cs-subject-assignments-wrap">
+        <label>Subjects &amp; classes taught</label>
+        <div style="font-size:11px;color:var(--tx3);margin-bottom:8px;">One subject can be taught in several classes/arms — e.g. a Maths teacher covering JSS1&amp;2, or SS1 arms C–E plus all of SS2. Add a row per subject.</div>
+        <div id="cs-subject-assignments"></div>
+        <button type="button" class="btn-sm btn-outline" onclick="addAssignmentRow('cs')">+ Add subject</button>
+      </div>
+      <div id="cs-preview" style="display:none;margin-top:16px;background:var(--sur2);border-radius:var(--r);padding:16px;">
+        <div style="font-size:12px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Staff credentials — share with teacher</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:var(--tx3);">Staff ID</span>
+            <span class="staff-id-badge" id="cs-preview-id">—</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:var(--tx3);">PIN</span>
+            <span class="staff-id-badge" id="cs-preview-pin">—</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:var(--tx3);">Signs into</span>
+            <span style="font-size:12px;font-weight:600;color:var(--tx);" id="cs-preview-class">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-outline" onclick="closeModal('create-staff-modal')">Cancel</button>
+      <button class="btn-sm btn-navy" style="color:#fff;" onclick="createStaffAccount()">Create Staff ID</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Staff Role Modal — lets the Principal reassign a staff member's
+     role/department/class/subjects after their account already exists. The
+     Staff ID itself never changes (it's just a fixed login identifier); only
+     the role field is updated, and the new permissions/nav apply the next
+     time that staff member signs in. -->
+<div class="modal-overlay" id="change-role-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Change Role — <span id="cr-staff-name">Staff</span></span>
+      <button class="modal-close" onclick="closeModal('change-role-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cr-staff-id" value="">
+      <div style="background:var(--navy-pale);border:1px solid rgba(37,99,168,.15);border-radius:var(--rs);padding:12px 14px;margin-bottom:18px;font-size:12px;color:var(--navy-mid);line-height:1.6;">
+        Their Staff ID stays the same. The new role and permissions take effect the next time they sign in.
+      </div>
+      <div class="field"><label>Management / Admin role</label>
+        <select id="cr-mgmt-role" onchange="toggleDeptField('cr')">
+          <option value="">— None (teaching staff only) —</option>
+          <optgroup label="Management">
+            <option value="vp-academics">Vice Principal (Academics)</option>
+            <option value="vp-admin">Vice Principal (Administration)</option>
+          </optgroup>
+          <optgroup label="Administrative Staff">
+            <option value="secretary">Secretary</option>
+            <option value="admin">Admin Staff</option>
+          </optgroup>
+          <optgroup label="Finance Staff">
+            <option value="bursar">Bursar</option>
+          </optgroup>
+          <optgroup label="Academic Staff">
+            <option value="exam-board">Exam Board</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label>Teaching role(s)</label>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;padding:10px 12px;border:1.5px solid var(--bor);border-radius:var(--rs);">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;font-size:13px;"><input type="checkbox" id="cr-role-teacher" onchange="onClassTeacherCheck('cr')" style="width:auto;"> Class Teacher</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;font-size:13px;"><input type="checkbox" id="cr-role-yeartutor" onchange="onYearTutorCheck('cr')" style="width:auto;"> Year Tutor</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;font-size:13px;"><input type="checkbox" id="cr-role-hod" onchange="onHodCheck('cr')" style="width:auto;"> HOD</label>
+        </div>
+        <div style="font-size:11px;color:var(--tx3);margin-top:6px;">Every teaching staff member is automatically a Subject Teacher. Year Tutor requires Class Teacher too; a staff member can't be both Year Tutor and HOD.</div>
+      </div>
+      <div class="field" id="cr-dept-field" style="display:none;">
+        <label>Department (HOD only)</label>
+        <select id="cr-department">
+          <option value="">— Select department —</option>
+          <option>Mathematics</option>
+          <option>Science</option>
+          <option>Vocational</option>
+          <option>Humanities</option>
+          <option>Arts and Social Sciences</option>
+        </select>
+      </div>
+      <div class="field"><label>Class assigned</label>
+        <select id="cr-class" onchange="onStaffClassChange('cr')">
+          <option value="">— Select class —</option>
+          <option>Primary 1</option><option>Primary 2</option><option>Primary 3</option>
+          <option>Primary 4</option><option>Primary 5</option><option>Primary 6</option>
+          <option>JSS 1</option><option>JSS 2</option><option>JSS 3</option>
+          <option>SSS 1</option><option>SSS 2</option><option>SSS 3</option>
+        </select>
+        <div style="font-size:11px;color:var(--tx3);margin-top:4px;">Required for Class Teacher/Year Tutor — this is their homeroom class. A Subject Teacher's gradebook access comes from the subject assignments below instead, and doesn't need to match this.</div>
+      </div>
+      <div class="field" id="cr-primary-allsubj-field" style="display:none;">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:400;">
+          <input type="checkbox" id="cr-primary-allsubj" onchange="onPrimaryAllSubjectsToggle('cr')" style="width:auto;">
+          Teaches ALL subjects in this class (standard for Primary 1–3; switch off if this school splits subjects from Primary 4)
+        </label>
+      </div>
+      <div class="field" id="cr-subject-assignments-wrap">
+        <label>Subjects &amp; classes taught</label>
+        <div style="font-size:11px;color:var(--tx3);margin-bottom:8px;">One subject can be taught in several classes/arms — e.g. a Maths teacher covering JSS1&amp;2, or SS1 arms C–E plus all of SS2. Add a row per subject.</div>
+        <div id="cr-subject-assignments"></div>
+        <button type="button" class="btn-sm btn-outline" onclick="addAssignmentRow('cr')">+ Add subject</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-outline" onclick="closeModal('change-role-modal')">Cancel</button>
+      <button class="btn-sm btn-navy" style="color:#fff;" onclick="saveStaffRoleChange()">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Payment Modal (Bursar edits are audit-logged, not silently overwritten) -->
+<div class="modal-overlay" id="edit-payment-modal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <span class="modal-title">Edit Payment</span>
+      <button class="modal-close" onclick="closeModal('edit-payment-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ep-id" value="">
+      <div style="background:var(--navy-pale);border:1px solid rgba(37,99,168,.15);border-radius:var(--rs);padding:10px 12px;margin-bottom:16px;font-size:12px;color:var(--navy-mid);line-height:1.6;">
+        Edits to a recorded payment are logged with your name, the time, and your reason — this cannot be turned off.
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Amount (₦)</label><input type="number" id="ep-amount" min="0"></div>
+        <div class="field"><label>Payment method</label><select id="ep-method"><option>Cash</option><option>Bank transfer</option><option>POS</option><option>Online</option></select></div>
+      </div>
+      <div class="field"><label>Reason for edit *</label><input type="text" id="ep-reason" placeholder="e.g. Corrected wrong amount entered"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-outline" onclick="closeModal('edit-payment-modal')">Cancel</button>
+      <button class="btn-sm btn-navy" style="color:#fff;" onclick="saveEditedPayment()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Subject Modal -->
+<div class="modal-overlay" id="add-subject-modal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <span class="modal-title">Add Subject</span>
+      <button class="modal-close" onclick="closeModal('add-subject-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Subject name</label>
+        <input type="text" id="new-subject-name" placeholder="e.g. French Language" onkeydown="if(event.key==='Enter')addNewSubject()">
+      </div>
+      <div style="font-size:12px;color:var(--tx3);line-height:1.6;">
+        This adds a subject for the whole class level — all arms (A, B, C) share the same curriculum.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-outline" onclick="closeModal('add-subject-modal')">Cancel</button>
+      <button class="btn-sm btn-navy" style="color:#fff;" onclick="addNewSubject()">Add Subject</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<!-- html2pdf.js (bundles html2canvas + jsPDF) — used to generate a real,
+     downloadable PDF file for the student/parent portal report card
+     (js/reports.js downloadReportCard()), instead of relying on the
+     browser's print dialog. No build step, matches the rest of this app's
+     "plain script tag, no bundler" approach. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<!-- Chart.js — powers the per-subject score histogram on a student's profile
+     (js/students.js renderStudentScoreChart()), one colored bar series per
+     term. No build step, same CDN-script approach as html2pdf.js above. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="js/permissions.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/students.js"></script>
+<script src="js/attendance.js"></script>
+<script src="js/classes.js"></script>
+<script src="js/subjects.js"></script>
+<script src="js/results.js"></script>
+<script src="js/certificates.js"></script>
+<script src="js/teachers.js"></script>
+<script src="js/finance.js"></script>
+<script src="js/billing.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/learn.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

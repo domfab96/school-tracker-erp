@@ -33,7 +33,7 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
 .app{min-height:100vh;}
 
 /* AUTH */
-.auth-wrap{min-height:100vh;display:flex;position:relative;overflow:hidden;}
+.auth-wrap{min-height:100%;display:flex;position:relative;}
 
 /* -- ANIMATED BACKGROUND -- */
 .auth-bg{position:absolute;inset:0;z-index:0;background:linear-gradient(135deg,#071828 0%,#0f2d4a 35%,#0d1f35 65%,#081520 100%);overflow:hidden;}
@@ -77,7 +77,7 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
 .auth-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);}
 
 /* -- AUTH RIGHT (Glassmorphism card) -- */
-.auth-right{width:460px;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 48px;position:relative;z-index:1;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);box-shadow:-20px 0 60px rgba(0,0,0,.2);}
+.auth-right{width:460px;min-height:100%;display:flex;align-items:center;justify-content:center;padding:40px 48px;position:relative;z-index:1;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);box-shadow:-20px 0 60px rgba(0,0,0,.2);}
 .auth-form-wrap{width:100%;}
 
 .auth-title{font-size:26px;font-weight:800;color:var(--tx);margin-bottom:6px;}
@@ -630,7 +630,7 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
 </div>
 
 <!-- AUTH -->
-<div id="auth-wrapper" style="display:none;position:fixed;inset:0;z-index:100;overflow:hidden;">
+<div id="auth-wrapper" style="display:none;position:fixed;inset:0;z-index:100;overflow-y:auto;">
   <!-- Animated Background -->
   <div class="auth-bg">
     <div class="auth-bg-grid"></div>
@@ -695,12 +695,17 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
               <div class="login-type-label">Teacher / Staff</div>
               <div class="login-type-sub">Staff ID &amp; PIN</div>
             </div>
+            <div class="login-type-btn" id="ltype-student" onclick="setLoginType('student')">
+              <div class="login-type-icon">🎓</div>
+              <div class="login-type-label">Student / Parent</div>
+              <div class="login-type-sub">Student ID &amp; PIN</div>
+            </div>
           </div>
 
           <div id="admin-login-form">
             <div class="field"><label>Email address</label><input type="email" id="login-email" placeholder="principal@school.edu.ng"></div>
-            <div class="field"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••"></div>
-            <button class="btn-primary" onclick="loginUser()">Sign in →</button>
+            <div class="field"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')loginUser()"></div>
+            <button type="button" class="btn-primary" onclick="loginUser()" style="touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0.1);">Sign in →</button>
             <div class="auth-switch">New school? <a onclick="showAuth('register')">Create account</a> &nbsp;·&nbsp; <a onclick="showAuth('forgot')">Forgot password</a></div>
           </div>
 
@@ -719,6 +724,22 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
               🔒 Your account was created by your school. Contact your principal if you cannot sign in.
             </div>
           </div>
+
+          <div id="student-login-form" style="display:none;">
+            <div class="field">
+              <label>Admission Number</label>
+              <input type="text" id="student-id-input" class="staff-id-input" placeholder="e.g. ETT-STU-0042" autocomplete="off" spellcheck="false" style="font-family:monospace;font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;">
+            </div>
+            <div class="field">
+              <label>Student PIN</label>
+              <input type="text" id="student-pin-input" placeholder="Enter your PIN" maxlength="12" autocomplete="off" spellcheck="false" style="font-size:18px;font-weight:800;letter-spacing:.15em;text-align:center;font-family:monospace;">
+              <div style="font-size:11px;color:var(--tx3);margin-top:6px;">Your school will send this PIN to you via SMS, WhatsApp or email when your child is enrolled.</div>
+            </div>
+            <button class="btn-primary" onclick="loginStudent()">View Report →</button>
+            <div style="margin-top:14px;padding:10px 14px;background:var(--sur3);border-radius:var(--rs);font-size:12px;color:var(--tx3);line-height:1.6;">
+              🔒 If you have lost your login details, contact your child's school directly.
+            </div>
+          </div>
         </div>
 
         <div id="auth-register" style="display:none;">
@@ -728,7 +749,14 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
             <div class="auth-title">Create your account</div>
             <div class="auth-sub">You'll manage your school from this account.</div>
             <div class="field"><label>Full name</label><input type="text" id="reg-name" placeholder="e.g. Mrs. Blessing Okonkwo"></div>
-            <div class="field"><label>Email address</label><input type="email" id="reg-email" placeholder="principal@school.edu.ng"></div>
+            <div class="field">
+              <label>School email address</label>
+              <input type="email" id="reg-email" placeholder="principal@etteschool.edu.ng" oninput="checkCustomEmail(this.value,'reg-email-warning')">
+              <div id="reg-email-warning" style="display:none;font-size:11px;color:var(--red);margin-top:6px;line-height:1.5;"></div>
+              <div style="font-size:11px;color:var(--tx3);margin-top:6px;line-height:1.5;">
+                Must be a school or institutional email (e.g. yourname@yourschool.edu.ng). Gmail, Yahoo and other free providers are not accepted.
+              </div>
+            </div>
             <div class="field"><label>Password</label><input type="password" id="reg-pass" placeholder="Min. 6 characters"></div>
             <button class="btn-primary" onclick="regStep(2)">Continue →</button>
             <div class="auth-switch"><a onclick="showAuth('login')">← Back to sign in</a></div>
@@ -737,6 +765,7 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
             <div class="step-label">Step 2 of 3 — Your school</div>
             <div class="auth-title">Tell us about your school</div>
             <div class="field"><label>School name</label><input type="text" id="reg-school" placeholder="e.g. Uyo Community Primary School"></div>
+            <div class="field"><label>School motto (optional)</label><input type="text" id="reg-motto" placeholder="e.g. Knowledge is Power"></div>
             <div class="field-row">
               <div class="field"><label>LGA</label><input type="text" id="reg-lga" placeholder="e.g. Uyo"></div>
               <div class="field"><label>State</label>
@@ -746,17 +775,28 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
             <div class="field"><label>School type</label>
               <select id="reg-type"><option value="primary">Public Primary School</option><option value="secondary">Public Secondary School</option><option value="both">Primary &amp; Secondary (Combined)</option><option value="private-primary">Private Primary School</option><option value="private-secondary">Private Secondary School</option></select>
             </div>
+            <div class="field"><label>Phone number</label><input type="tel" id="reg-phone" placeholder="e.g. 08012345678"></div>
+            <div class="field">
+              <label>School address</label>
+              <input type="text" id="reg-address" placeholder="e.g. 12 Ekpo Street, Uyo">
+              <button type="button" class="btn-sm btn-outline" style="margin-top:8px;width:100%;" onclick="captureSchoolLocation()" id="geo-capture-btn">
+                📍 Use my current location
+              </button>
+              <div id="geo-status" style="font-size:11px;color:var(--tx3);margin-top:6px;line-height:1.5;"></div>
+            </div>
             <button class="btn-primary" onclick="regStep(3)">Continue →</button>
             <div class="auth-switch"><a onclick="regStep(1)">← Back</a></div>
           </div>
           <div id="reg-step3" style="display:none;">
             <div class="step-label">Step 3 of 3 — Your role</div>
             <div class="auth-title">How will you use SchoolTrack?</div>
-            <div class="role-grid">
-              <div class="role-card selected" id="role-principal" onclick="selectRole('principal')"><div class="role-icon">🏫</div><div class="role-name">Principal</div><div class="role-desc">Full school access</div></div>
-              <div class="role-card" id="role-teacher" onclick="selectRole('teacher')"><div class="role-icon">👩‍🏫</div><div class="role-name">Class Teacher</div><div class="role-desc">My class only</div></div>
-              <div class="role-card" id="role-bursar" onclick="selectRole('bursar')"><div class="role-icon">💼</div><div class="role-name">Bursar</div><div class="role-desc">Fees &amp; finance</div></div>
+            <div class="role-grid" style="grid-template-columns:1fr 1fr 1fr;">
+              <div class="role-card selected" id="role-principal" onclick="selectRole('principal')"><div class="role-icon">🏫</div><div class="role-name">Principal</div><div class="role-desc">Registers a school</div></div>
               <div class="role-card" id="role-lga" onclick="selectRole('lga')"><div class="role-icon">🏛️</div><div class="role-name">LGA Officer</div><div class="role-desc">All LGA schools</div></div>
+              <div class="role-card" id="role-state" onclick="selectRole('state')"><div class="role-icon">🏦</div><div class="role-name">State Commission</div><div class="role-desc">All LGAs &amp; schools</div></div>
+            </div>
+            <div style="font-size:11px;color:var(--tx3);margin-bottom:16px;line-height:1.6;background:var(--sur2);padding:10px 12px;border-radius:var(--rs);">
+              ℹ️ Teachers, bursars and other staff do not self-register. Once your school is set up, go to <strong>Staff Logins</strong> to create their accounts.
             </div>
             <button class="btn-primary" id="reg-submit-btn" onclick="registerUser()">Create account &amp; get started →</button>
             <div class="auth-switch"><a onclick="regStep(2)">← Back</a></div>
@@ -798,7 +838,7 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
       <div class="nav-section">Staff</div>
       <button class="sidebar-item" id="snav-teachers" data-tooltip="Teachers" data-title="Teachers" onclick="switchScreen('teachers',this)"><span class="s-icon">👩‍🏫</span><span class="s-label">Teachers</span></button>
       <button class="sidebar-item" id="snav-staffmgmt" data-tooltip="Staff Logins" onclick="switchScreen('staffmgmt',this);renderStaffMgmt();"><span class="s-icon">🔑</span><span class="s-label">Staff Logins</span></button>
-      <button class="sidebar-item" id="snav-staffaccess" data-tooltip="Staff Access" onclick="switchScreen('staffaccess',this)"><span class="s-icon">🔑</span><span class="s-label">Staff Access</span></button>
+      <button class="sidebar-item" id="snav-staffattendance" data-tooltip="Staff Attendance" onclick="switchScreen('staffattendance',this);renderStaffAttendance();"><span class="s-icon">🗓️</span><span class="s-label">Staff Attendance</span></button>
       <div class="nav-section">Finance</div>
       <button class="sidebar-item" id="snav-fees" data-tooltip="School Fees" data-title="School Fees" onclick="switchScreen('fees',this)"><span class="s-icon">💰</span><span class="s-label">School Fees</span></button>
       <button class="sidebar-item" id="snav-expenses" data-tooltip="Expenses" data-title="Expenses" onclick="switchScreen('expenses',this)"><span class="s-icon">📤</span><span class="s-label">Expenses</span></button>
@@ -967,6 +1007,8 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
         <div id="student-profile-content"></div>
       </div>
 
+      <!-- STUDENT/PARENT PORTAL (separate from main-app, rendered standalone) -->
+
       <!-- SUBJECTS -->
       <div class="screen" id="screen-subjects">
         <div class="page-header"><div class="page-title">Subjects</div><div class="page-sub">Subjects offered at this school per level.</div></div>
@@ -1004,7 +1046,7 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
       <!-- TEACHERS -->
       <div class="screen" id="screen-teachers">
         <div class="page-header"><div class="page-title">Teachers</div><div class="page-sub">Staff register, qualifications and class assignments.</div></div>
-        <button class="btn-sm btn-navy" style="color:#fff;margin-bottom:16px;" onclick="openModal('teacher-modal')">+ Add Teacher</button>
+        <button class="btn-sm btn-navy" style="color:#fff;margin-bottom:16px;" onclick="openModal('teacher-modal');renderTeacherSubjectChecklist();">+ Add Teacher</button>
         <div id="teachers-list"></div>
       </div>
 
@@ -1014,33 +1056,56 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
           <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;">
             <div>
               <div class="page-title">Staff Logins</div>
-              <div class="page-sub">Manage Staff IDs and term PINs. Teachers use their Staff ID + PIN to sign in.</div>
+              <div class="page-sub">Manage Staff IDs and per-term PINs. Teachers use their Staff ID + the current term's PIN to sign in.</div>
             </div>
             <button class="btn-sm btn-navy" style="color:#fff;" onclick="openModal('create-staff-modal')">+ Create staff login</button>
           </div>
         </div>
 
-        <!-- Term PIN section -->
+        <!-- How it works -->
+        <div style="background:linear-gradient(135deg,var(--navy),var(--navy-mid));border-radius:var(--r);padding:16px 20px;margin-bottom:20px;color:#fff;display:flex;align-items:flex-start;gap:14px;">
+          <div style="font-size:28px;flex-shrink:0;">🔑</div>
+          <div>
+            <div style="font-size:14px;font-weight:700;margin-bottom:4px;">How staff login works</div>
+            <div style="font-size:12px;color:rgba(255,255,255,.75);line-height:1.7;">
+              1. Create a staff account below → system generates a permanent Staff ID.<br>
+              2. Generate a PIN for the current term (one PIN per term, valid all year for that term).<br>
+              3. Share the Staff ID and that term's PIN with the teacher via WhatsApp.<br>
+              4. Teacher opens SchoolTrack → taps "Teacher / Staff" → enters their ID and the current term's PIN → goes straight to their class dashboard.<br>
+              5. To remove access: revoke the staff account instantly — works even mid-term, no need to wait or change the PIN for everyone else.
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-term PIN panel -->
         <div class="card" style="margin-bottom:20px;">
           <div class="card-header">
-            <span class="card-title">🔑 School term PIN</span>
-            <button class="btn-sm btn-outline" onclick="generateSchoolPIN()">Generate new PIN</button>
+            <span class="card-title">🗓️ Term PINs</span>
+            <span style="font-size:11px;color:var(--tx3);">Session: <strong id="staffmgmt-session-label">2025/2026</strong></span>
           </div>
           <div class="card-body">
-            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
-              <div>
-                <div style="font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Current term PIN</div>
-                <div id="school-pin-display" style="font-family:monospace;font-size:28px;font-weight:800;color:var(--navy);letter-spacing:.15em;">——————</div>
-                <div id="school-pin-meta" style="font-size:11px;color:var(--tx3);margin-top:4px;">No PIN generated yet</div>
-              </div>
-              <div style="flex:1;min-width:200px;">
-                <div style="font-size:12px;color:var(--tx2);line-height:1.7;background:var(--sur2);padding:10px 14px;border-radius:var(--rs);">
-                  Share this PIN with all your staff via WhatsApp. Teachers enter their <strong>Staff ID + this PIN</strong> to sign in. Generate a new PIN each term or immediately if a staff member is terminated.
-                </div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:8px;">
-                <button class="btn-sm btn-green" style="color:#fff;white-space:nowrap;" onclick="shareSchoolPIN()">📱 Share via WhatsApp</button>
-                <button class="btn-sm btn-danger" onclick="revokeSchoolPIN()">🗑️ Revoke PIN</button>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;" id="term-pin-grid">
+              <!-- populated by renderTermPINPanel() -->
+            </div>
+            <div style="margin-top:14px;font-size:12px;color:var(--tx3);line-height:1.6;">
+              Each staff member uses their personal Staff ID + the PIN for the <strong>current active term</strong> to log in.
+              Revoking a single term's PIN immediately locks out all staff for that term only — useful if a PIN leaks, without affecting other terms.
+            </div>
+          </div>
+        </div>
+
+        <!-- Teachers needing a login key -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <span class="card-title">👩‍🏫 Teachers — generate a key</span>
+            <span id="staff-to-link-count-badge" class="badge badge-blue">0</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div id="staff-to-link-list">
+              <div class="empty-state" style="padding:32px 20px;">
+                <div class="empty-icon">👩‍🏫</div>
+                <div class="empty-title">No teachers yet</div>
+                <div class="empty-sub">Add teachers from the Teachers page — they'll show up here so you can generate their Staff ID with one click.</div>
               </div>
             </div>
           </div>
@@ -1064,76 +1129,25 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
         </div>
       </div>
 
-      <!-- STAFF ACCESS -->
-      <div class="screen" id="screen-staffaccess">
+      <!-- STAFF ATTENDANCE -->
+      <div class="screen" id="screen-staffattendance">
         <div class="page-header">
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-            <div>
-              <div class="page-title">Staff Access</div>
-              <div class="page-sub">Manage Staff IDs and term PINs. Teachers use these to log in without an email account.</div>
-            </div>
-            <button class="btn-sm btn-navy" style="color:#fff;" onclick="openModal('add-staff-modal')">+ Create Staff Account</button>
-          </div>
+          <div class="page-title">Staff Attendance</div>
+          <div class="page-sub">Daily clock-in record for teachers and staff. Biometric capture coming soon — for now, staff sign in manually or the principal marks attendance.</div>
         </div>
-
-        <!-- How it works banner -->
-        <div style="background:linear-gradient(135deg,var(--navy),var(--navy-mid));border-radius:var(--r);padding:16px 20px;margin-bottom:20px;color:#fff;display:flex;align-items:flex-start;gap:14px;">
-          <div style="font-size:28px;flex-shrink:0;">🔑</div>
-          <div>
-            <div style="font-size:14px;font-weight:700;margin-bottom:4px;">How staff login works</div>
-            <div style="font-size:12px;color:rgba(255,255,255,.75);line-height:1.7;">
-              1. Create a staff account below → system generates a Staff ID and a Term PIN.<br>
-              2. Share the Staff ID and PIN with the teacher (via WhatsApp or paper).<br>
-              3. Teacher opens SchoolTrack → taps "Teacher / Staff" → enters their ID and PIN → goes straight to their class dashboard.<br>
-              4. To remove access: delete or revoke the staff account instantly.
-            </div>
-          </div>
+        <div class="att-summary">
+          <div class="att-sum-card"><div class="att-sum-num" id="satt-total" style="color:var(--navy);">0</div><div class="att-sum-lbl">Total Staff</div></div>
+          <div class="att-sum-card"><div class="att-sum-num" id="satt-present-count" style="color:var(--green);">0</div><div class="att-sum-lbl">Present</div></div>
+          <div class="att-sum-card"><div class="att-sum-num" id="satt-absent-count" style="color:var(--red);">0</div><div class="att-sum-lbl">Absent</div></div>
+          <div class="att-sum-card"><div class="att-sum-num" id="satt-late-count" style="color:var(--amber);">0</div><div class="att-sum-lbl">Late</div></div>
         </div>
-
-        <!-- Term PIN panel -->
-        <div class="card" style="margin-bottom:16px;">
-          <div class="card-header">
-            <span class="card-title">🗓️ Current term PIN settings</span>
-            <button class="btn-sm btn-gold" style="color:#fff;" onclick="generateSchoolPIN()">Generate new school PIN</button>
-          </div>
-          <div class="card-body">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;" id="term-pin-display">
-              <div style="background:var(--sur2);border-radius:var(--rs);padding:12px;text-align:center;">
-                <div style="font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">First Term PIN</div>
-                <div style="font-size:24px;font-weight:800;letter-spacing:.1em;color:var(--navy);" id="pin-first">——</div>
-                <div style="font-size:11px;color:var(--tx3);margin-top:4px;" id="pin-first-date"></div>
-              </div>
-              <div style="background:var(--sur2);border-radius:var(--rs);padding:12px;text-align:center;">
-                <div style="font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Second Term PIN</div>
-                <div style="font-size:24px;font-weight:800;letter-spacing:.1em;color:var(--navy);" id="pin-second">——</div>
-                <div style="font-size:11px;color:var(--tx3);margin-top:4px;" id="pin-second-date"></div>
-              </div>
-              <div style="background:var(--sur2);border-radius:var(--rs);padding:12px;text-align:center;">
-                <div style="font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Third Term PIN</div>
-                <div style="font-size:24px;font-weight:800;letter-spacing:.1em;color:var(--navy);" id="pin-third">——</div>
-                <div style="font-size:11px;color:var(--tx3);margin-top:4px;" id="pin-third-date"></div>
-              </div>
-            </div>
-            <div style="margin-top:12px;font-size:12px;color:var(--tx3);line-height:1.6;">
-              Each staff member uses their personal Staff ID + the current term PIN to log in. 
-              Changing a PIN immediately locks out all staff — useful at start of new term or if a PIN is leaked.
-            </div>
-          </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px;">
+          <button class="btn-sm btn-green" style="color:#fff;" onclick="markAllStaffPresent()">✓ All present</button>
+          <button class="btn-sm btn-navy" style="color:#fff;" onclick="saveStaffAttendance()">💾 Save</button>
         </div>
-
-        <!-- Staff accounts list -->
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">👥 Staff accounts</span>
-            <span id="staff-accounts-count" style="font-size:12px;color:var(--tx3);"></span>
-          </div>
-          <div class="card-body" style="padding:0;" id="staff-accounts-list">
-            <div class="empty-state"><div class="empty-icon">👩‍🏫</div><div class="empty-title">No staff accounts yet</div><div class="empty-sub">Create accounts for each teacher so they can log in.</div></div>
-          </div>
-        </div>
+        <div class="att-grid" id="satt-grid"></div>
       </div>
 
-      <!-- FEES -->
       <div class="screen" id="screen-fees">
         <div class="page-header"><div class="page-title">School Fees</div><div class="page-sub">Track fee payments, outstanding balances and levy records.</div></div>
         <div class="metric-grid" style="grid-template-columns:repeat(3,1fr);">
@@ -1206,6 +1220,21 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
   </div>
 </div>
 
+<!-- STUDENT / PARENT PORTAL — fully standalone, no admin sidebar -->
+<div id="student-portal" style="display:none;position:fixed;inset:0;z-index:90;background:var(--bg);overflow-y:auto;">
+  <div style="background:var(--navy);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:34px;height:34px;background:var(--gold);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;">🏫</div>
+      <div>
+        <div style="font-size:14px;font-weight:800;color:#fff;">SchoolTrack</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.5);">Student / Parent Portal</div>
+      </div>
+    </div>
+    <button class="btn-sm" style="background:rgba(255,255,255,.12);color:#fff;" onclick="signOutStudentPortal()">Sign out</button>
+  </div>
+  <div id="student-portal-content" style="max-width:900px;margin:0 auto;padding:20px 16px 60px;"></div>
+</div>
+
 <!-- MODALS -->
 <div class="modal-overlay" id="fp-scan-modal">
   <div class="modal" style="max-width:400px;">
@@ -1228,76 +1257,163 @@ button{cursor:pointer;border:none;border-radius:var(--rs);transition:all .15s;}
     <div class="field"><label>Full name *</label><input type="text" id="t-name" placeholder="e.g. Mr. Emeka Eze"></div>
     <div class="field-row"><div class="field"><label>Phone *</label><input type="tel" id="t-phone" placeholder="08012345678"></div><div class="field"><label>Email</label><input type="email" id="t-email" placeholder="teacher@school.ng"></div></div>
     <div class="field-row"><div class="field"><label>Qualification</label><select id="t-qual"><option>NCE</option><option>B.Ed</option><option>B.Sc + PGDE</option><option>M.Ed</option><option>OND</option><option>SSCE</option></select></div><div class="field"><label>Gender</label><select id="t-gender"><option>Male</option><option>Female</option></select></div></div>
-    <div class="field"><label>Class assigned</label><select id="t-class"><option value="">— Not assigned —</option><option>Primary 1</option><option>Primary 2</option><option>Primary 3</option><option>Primary 4</option><option>Primary 5</option><option>Primary 6</option><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option></select></div>
-    <div class="field"><label>Subjects taught</label><input type="text" id="t-subjects" placeholder="e.g. Mathematics, Basic Science"></div>
+    <div class="field"><label>Class assigned</label><select id="t-class" onchange="renderTeacherSubjectChecklist()"><option value="">— Not assigned —</option><option>Primary 1</option><option>Primary 2</option><option>Primary 3</option><option>Primary 4</option><option>Primary 5</option><option>Primary 6</option><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option></select></div>
+    <div class="field">
+      <label>Role(s) *</label>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;padding:8px 0;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:400;color:var(--tx2);"><input type="checkbox" id="t-role-ct" style="width:auto;"> Class Teacher</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:400;color:var(--tx2);"><input type="checkbox" id="t-role-st" style="width:auto;"> Subject Teacher</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:400;color:var(--tx2);"><input type="checkbox" id="t-role-hod" style="width:auto;"> HOD</label>
+      </div>
+      <div style="font-size:11px;color:var(--tx3);">Check all that apply — a staff member can hold more than one role.</div>
+    </div>
+    <div class="field">
+      <label>Subjects taught</label>
+      <div id="t-subjects-checklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;max-height:160px;overflow-y:auto;border:1.5px solid var(--bor);border-radius:var(--rs);padding:10px 12px;">
+        <div style="font-size:12px;color:var(--tx3);grid-column:1/-1;">Select a class above to see its subjects.</div>
+      </div>
+    </div>
     <div class="field"><label>Date of employment</label><input type="date" id="t-doe"></div>
   </div>
   <div class="modal-footer"><button class="btn-sm btn-outline" onclick="closeModal('teacher-modal')">Cancel</button><button class="btn-sm btn-navy" style="color:#fff;" onclick="saveTeacher()">Save teacher</button></div></div>
 </div>
 
-<!-- ADD STAFF ACCOUNT MODAL -->
-<div class="modal-overlay" id="add-staff-modal">
-  <div class="modal" style="max-width:460px;">
-    <div class="modal-header"><span class="modal-title">Create Staff Account</span><button class="modal-close" onclick="closeModal('add-staff-modal')">×</button></div>
+<div class="modal-overlay" id="create-staff-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Create Staff Login</span>
+      <button class="modal-close" onclick="closeModal('create-staff-modal')">×</button>
+    </div>
     <div class="modal-body">
-      <div style="background:var(--navy-pale);border-radius:var(--rs);padding:12px 14px;margin-bottom:16px;font-size:13px;color:var(--navy-mid);line-height:1.6;">Creates a Staff ID linked to the term PIN. Share the Staff ID with the teacher — they use it to log in.</div>
-      <div class="field"><label>Full name *</label><input type="text" id="sa-name" placeholder="e.g. Mrs. Blessing Okonkwo"></div>
+      <div style="background:var(--navy-pale);border:1px solid rgba(37,99,168,.15);border-radius:var(--rs);padding:12px 14px;margin-bottom:18px;font-size:12px;color:var(--navy-mid);line-height:1.6;">
+        This creates a <strong>Staff ID</strong> for a teacher or staff member. They will use this ID + the school's term PIN to sign in. The account is linked to their assigned class automatically.
+      </div>
+      <input type="hidden" id="cs-linked-teacher-id" value="">
+      <div class="field"><label>Full name *</label><input type="text" id="cs-name" placeholder="e.g. Mrs. Grace Ekong"></div>
       <div class="field-row">
+        <div class="field"><label>Phone number</label><input type="tel" id="cs-phone" placeholder="08012345678"></div>
         <div class="field"><label>Role *</label>
-          <select id="sa-role" onchange="updateStaffIdPreview()">
-            <option value="teacher">Class Teacher</option>
-            <option value="bursar">Bursar</option>
-            <option value="admin">Admin Staff</option>
-            <option value="vp">Vice Principal</option>
+          <select id="cs-role" onchange="toggleDeptField()">
+            <optgroup label="Management">
+              <option value="vp-academics">Vice Principal (Academics)</option>
+              <option value="vp-admin">Vice Principal (Administration)</option>
+            </optgroup>
+            <optgroup label="Administrative Staff">
+              <option value="secretary">Secretary</option>
+              <option value="admin">Admin Staff</option>
+            </optgroup>
+            <optgroup label="Finance Staff">
+              <option value="bursar">Bursar</option>
+            </optgroup>
+            <optgroup label="Academic Staff">
+              <option value="exam-board">Exam Board</option>
+            </optgroup>
+            <optgroup label="Teaching Staff">
+              <option value="hod">HOD</option>
+              <option value="year-tutor">Year Tutor</option>
+              <option value="teacher" selected>Class Teacher</option>
+              <option value="subject-teacher">Subject Teacher</option>
+            </optgroup>
           </select>
         </div>
-        <div class="field"><label>Phone</label><input type="tel" id="sa-phone" placeholder="08012345678"></div>
       </div>
-      <div class="field"><label>Class assigned</label>
-        <select id="sa-class">
-          <option value="">Not assigned</option>
-          <option>Primary 1A</option><option>Primary 1B</option><option>Primary 2A</option><option>Primary 2B</option>
-          <option>Primary 3A</option><option>Primary 3B</option><option>Primary 4A</option><option>Primary 4B</option>
-          <option>Primary 5A</option><option>Primary 5B</option><option>Primary 6A</option><option>Primary 6B</option>
-          <option>JSS 1A</option><option>JSS 1B</option><option>JSS 1C</option>
-          <option>JSS 2A</option><option>JSS 2B</option><option>JSS 2C</option>
-          <option>JSS 3A</option><option>JSS 3B</option><option>JSS 3C</option>
-          <option>SSS 1A</option><option>SSS 1B</option><option>SSS 2A</option><option>SSS 2B</option>
-          <option>SSS 3A</option><option>SSS 3B</option>
+      <div class="field" id="cs-dept-field" style="display:none;">
+        <label>Department (HOD only)</label>
+        <select id="cs-department">
+          <option value="">— Select department —</option>
+          <option>Mathematics</option>
+          <option>Science</option>
+          <option>Vocational</option>
+          <option>Humanities</option>
+          <option>Arts and Social Sciences</option>
         </select>
       </div>
-      <div class="field"><label>Subjects taught</label><input type="text" id="sa-subjects" placeholder="e.g. Mathematics, Basic Science"></div>
-      <div style="background:var(--sur2);border-radius:var(--rs);padding:14px;margin-top:4px;border:1.5px dashed var(--bor);">
-        <div style="font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Staff ID that will be generated</div>
-        <div style="font-size:22px;font-weight:800;letter-spacing:.1em;color:var(--navy);font-family:monospace;" id="sa-id-preview">ETT-TCH-0001</div>
-        <div style="font-size:11px;color:var(--tx3);margin-top:4px;">School code - Role - Number</div>
+      <div class="field"><label>Class assigned (for teachers)</label>
+        <select id="cs-class">
+          <option value="">— Select class —</option>
+          <option>Primary 1</option><option>Primary 2</option><option>Primary 3</option>
+          <option>Primary 4</option><option>Primary 5</option><option>Primary 6</option>
+          <option>JSS 1</option><option>JSS 2</option><option>JSS 3</option>
+          <option>SSS 1</option><option>SSS 2</option><option>SSS 3</option>
+        </select>
+      </div>
+      <div class="field"><label>Subjects taught (optional)</label>
+        <input type="text" id="cs-subjects" placeholder="e.g. Mathematics, Basic Science">
+      </div>
+      <div id="cs-preview" style="display:none;margin-top:16px;background:var(--sur2);border-radius:var(--r);padding:16px;">
+        <div style="font-size:12px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Staff credentials — share with teacher</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:var(--tx3);">Staff ID</span>
+            <span class="staff-id-badge" id="cs-preview-id">—</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:var(--tx3);">Uses school PIN</span>
+            <span style="font-size:12px;color:var(--tx2);">Generated by principal each term</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:var(--tx3);">Signs into</span>
+            <span style="font-size:12px;font-weight:600;color:var(--tx);" id="cs-preview-class">—</span>
+          </div>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn-sm btn-outline" onclick="closeModal('add-staff-modal')">Cancel</button>
-      <button class="btn-sm btn-navy" style="color:#fff;" onclick="createStaffAccount()">Create &amp; show credentials →</button>
+      <button class="btn-sm btn-outline" onclick="closeModal('create-staff-modal')">Cancel</button>
+      <button class="btn-sm btn-navy" style="color:#fff;" onclick="createStaffAccount()">Create Staff ID</button>
     </div>
   </div>
 </div>
 
-<!-- STAFF CREDENTIALS MODAL -->
-<div class="modal-overlay" id="staff-credentials-modal">
+<!-- Add Subject Modal -->
+<div class="modal-overlay" id="add-subject-modal">
   <div class="modal" style="max-width:400px;">
-    <div class="modal-header"><span class="modal-title">✅ Account created</span><button class="modal-close" onclick="closeModal('staff-credentials-modal')">×</button></div>
-    <div class="modal-body" id="staff-credentials-body"></div>
+    <div class="modal-header">
+      <span class="modal-title">Add Subject</span>
+      <button class="modal-close" onclick="closeModal('add-subject-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Subject name</label>
+        <input type="text" id="new-subject-name" placeholder="e.g. French Language" onkeydown="if(event.key==='Enter')addNewSubject()">
+      </div>
+      <div style="font-size:12px;color:var(--tx3);line-height:1.6;">
+        This adds a subject for the whole class level — all arms (A, B, C) share the same curriculum.
+      </div>
+    </div>
     <div class="modal-footer">
-      <button class="btn-sm btn-navy" style="color:#fff;" onclick="shareViaWhatsApp()">📱 Share via WhatsApp</button>
-      <button class="btn-sm btn-outline" onclick="closeModal('staff-credentials-modal')">Done</button>
+      <button class="btn-sm btn-outline" onclick="closeModal('add-subject-modal')">Cancel</button>
+      <button class="btn-sm btn-navy" style="color:#fff;" onclick="addNewSubject()">Add Subject</button>
     </div>
   </div>
 </div>
-
 <div class="toast" id="toast"></div>
-
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script>
+// Safe localStorage wrapper — some mobile browsers (WhatsApp/Facebook in-app
+// browsers, Safari Private Mode) block or throw on localStorage access.
+// Without this, the very first localStorage call below would crash the
+// entire script before anything renders, with no visible error.
+const safeStorage = {
+  _mem: {},
+  getItem(k) { try { return localStorage.getItem(k); } catch(e) { return this._mem[k] || null; } },
+  setItem(k,v) { try { localStorage.setItem(k,v); } catch(e) { this._mem[k] = v; } },
+  removeItem(k) { try { localStorage.removeItem(k); } catch(e) { delete this._mem[k]; } }
+};
+
+window.addEventListener('error', function(e) {
+  const ls = document.getElementById('loading-screen');
+  if (ls) {
+    ls.innerHTML = '<div style="background:#fff;color:#dc2626;padding:24px;border-radius:12px;max-width:90%;font-family:monospace;font-size:13px;text-align:left;white-space:pre-wrap;word-break:break-word;"><strong style="display:block;margin-bottom:10px;font-size:15px;">⚠️ SchoolTrack failed to load</strong>' + 
+      'Error: ' + e.message + '\n' +
+      'File: ' + (e.filename||'inline') + '\n' +
+      'Line: ' + e.lineno + ', Col: ' + e.colno + '\n\n' +
+      'Please screenshot this and send it to Dominic for debugging.</div>';
+    ls.style.display = 'flex';
+  }
+});
 'use strict';
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAuQ2t5dhArh7rXIJPlp-UZWEDZBbopZ3s",
@@ -1310,6 +1426,63 @@ const FIREBASE_CONFIG = {
 let app,auth,db,currentUser=null,currentProfile=null;
 let schoolData={students:{},teachers:{},attendance:{},fees:[],expenses:[],settings:{}};
 let _role='principal',_viewStudentId=null,_fpScanned=[],_attState={},_attClass='all',_stuClass='all',_tutorHistory=[];
+
+// ══════════════════════════════════════════════════════════════════
+// ROLES & PERMISSIONS — single source of truth (Phase 1 of build plan)
+// Every screen/button should check can(role, module, action) instead of
+// hardcoding role checks. Nav visibility is driven by the same map.
+// ══════════════════════════════════════════════════════════════════
+const ALL_NAV_IDS=['dashboard','students','enrol','attendance','classes','subjects','results','timetable','teachers','staffmgmt','staffattendance','fees','expenses','reports','certificates','learn'];
+
+const DEPARTMENTS={
+  'Mathematics':['Mathematics','Further Mathematics','Computer and ICT'],
+  'Science':['Physics','Chemistry','Biology','Agricultural Science','PHE','Basic Science'],
+  'Vocational':['Fine Art','Visual Art','Basic Technology','Technical Drawing','Home Economics','Food and Nutrition','Music'],
+  'Humanities':['English Language','Yoruba','Hausa','Igbo','Literature','French'],
+  'Arts and Social Sciences':['Geography','Economics','Accounting','Commerce','Civic','Government','Business Studies','CRK','IRK']
+};
+
+// module values: 'edit' (can enter/change data), 'view' (read-only), absent = no access
+const PERMISSIONS={
+  principal:{nav:ALL_NAV_IDS,attendance:'view',scores:'view',finance:'view',medical:'view',staffAttendance:'view'},
+  'vp-academics':{nav:['dashboard','students','enrol','classes','subjects','results','timetable','learn'],results:'view',curriculum:'edit'},
+  'vp-admin':{nav:['dashboard','staffattendance','reports','learn'],staffAttendance:'view',medical:'view'},
+  secretary:{nav:['dashboard','staffattendance'],staffAttendance:'edit'},
+  bursar:{nav:['dashboard','fees','expenses','reports'],finance:'edit'},
+  'exam-board':{nav:['dashboard','results','timetable','learn'],cbt:'edit',examSchedule:'edit'},
+  hod:{nav:['dashboard','subjects','results','learn'],lessonNotes:'view',medical:'view'},
+  'year-tutor':{nav:['dashboard','students','enrol','attendance','results','learn'],attendance:'view',medical:'view'},
+  teacher:{nav:['dashboard','students','enrol','attendance','classes','results','learn'],attendance:'edit',medical:'view'}, // Class Teacher
+  'subject-teacher':{nav:['dashboard','attendance','results','learn'],attendance:'edit',scores:'edit',medical:'view'},
+  admin:{nav:['dashboard','learn']}, // legacy "Admin Staff" fallback
+  lga:{nav:['dashboard','reports','learn']},
+  state:{nav:['dashboard','reports','learn']}
+};
+
+function can(role,module,action){
+  const p=PERMISSIONS[role];
+  if(!p)return false;
+  const level=p[module];
+  if(action==='view')return level==='view'||level==='edit';
+  if(action==='edit')return level==='edit';
+  return false;
+}
+
+// Shows/hides sidebar items based on role. Unmapped roles fall back to
+// full nav (safety net for principal/legacy accounts), never to nothing.
+function applyRoleNav(role){
+  const allowed=PERMISSIONS[role]?.nav||ALL_NAV_IDS;
+  ALL_NAV_IDS.forEach(id=>{
+    const el=document.getElementById('snav-'+id);
+    if(el)el.style.display=allowed.includes(id)?'':'none';
+  });
+}
+
+function toggleDeptField(){
+  const r=document.getElementById('cs-role')?.value;
+  const f=document.getElementById('cs-dept-field');
+  if(f)f.style.display=(r==='hod')?'':'none';
+}
 
 function goEnrol(){switchScreen('enrol',document.getElementById('snav-enrol'));}
 function globalSearch(q){
@@ -1341,7 +1514,7 @@ function boot(){
 function saveFirebaseConfig(){
   const raw=document.getElementById('fbs-config').value.trim();
   try{const c=JSON.parse(raw);if(!c.apiKey||!c.projectId){showToast('Invalid config');return;}
-  localStorage.setItem('st_firebase_config',JSON.stringify(c));showToast('Saved — loading...');setTimeout(()=>location.reload(),800);}
+  safeStorage.setItem('st_firebase_config',JSON.stringify(c));showToast('Saved — loading...');setTimeout(()=>location.reload(),800);}
   catch(e){showToast('Invalid JSON');}
 }
 function showAuth(v){
@@ -1352,32 +1525,142 @@ function showAuth(v){
   ['login','register','forgot'].forEach(x=>document.getElementById('auth-'+x).style.display=x===v?'block':'none');
   initAuthAnimations();
   if(v==='login')setTimeout(initTypingEffect,50);
+
+  // Diagnostic safety net: if the auth screen ends up with zero rendered height
+  // (a sign of the mobile viewport-height clipping bug), force a fallback fixed height
+  // so the user always sees something instead of a blank screen.
+  setTimeout(() => {
+    const rect = aw.getBoundingClientRect();
+    if (rect.height < 50 || rect.width < 50) {
+      aw.style.height = window.innerHeight + 'px';
+      aw.style.width = window.innerWidth + 'px';
+      const wrap = document.querySelector('.auth-wrap');
+      if (wrap) { wrap.style.minHeight = window.innerHeight + 'px'; }
+      const right = document.querySelector('.auth-right');
+      if (right) { right.style.minHeight = window.innerHeight + 'px'; }
+    }
+  }, 100);
 }
-function selectRole(r){_role=r;['principal','teacher','bursar','lga'].forEach(x=>document.getElementById('role-'+x).classList.toggle('selected',x===r));}
+function selectRole(r){_role=r;['principal','lga','state'].forEach(x=>document.getElementById('role-'+x).classList.toggle('selected',x===r));}
 function regStep(s){[1,2,3].forEach(x=>document.getElementById('reg-step'+x).style.display='none');document.getElementById('reg-step'+s).style.display='block';document.getElementById('reg-progress').style.width=(s/3*100)+'%';}
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error((label||'Request')+' timed out after '+(ms/1000)+'s. Check your internet connection and try again.')), ms))
+  ]);
+}
+
 async function loginUser(){
   const e=document.getElementById('login-email').value.trim(),p=document.getElementById('login-pass').value;
   if(!e||!p){showToast('Fill in all fields');return;}
   if(!auth){showToast('Firebase not initialised — check your config');return;}
   const btn=document.querySelector('#auth-login .btn-primary');
   if(btn){btn.textContent='Signing in...';btn.disabled=true;}
+  const startTime = Date.now();
+  const tickInterval = setInterval(() => {
+    if(btn) btn.textContent = 'Signing in... (' + Math.round((Date.now()-startTime)/1000) + 's)';
+  }, 1000);
   try{
-    await auth.signInWithEmailAndPassword(e,p);
+    await withTimeout(auth.signInWithEmailAndPassword(e,p), 15000, 'Sign in');
+    clearInterval(tickInterval);
   }catch(err){
-    showToast('Login failed: '+err.message);
-    if(btn){btn.textContent='Sign in →';btn.disabled=false;}
+    clearInterval(tickInterval);
+    const errorMsg = 'Login failed: ' + err.message;
+    showToast(errorMsg);
+    if(btn){btn.textContent='⚠️ '+err.message.slice(0,60);btn.disabled=false;}
+    setTimeout(() => { if(btn) btn.textContent = 'Sign in →'; }, 6000);
   }
 }
+// Free email providers that are NOT accepted — schools must use a custom/institutional domain
+const BLOCKED_EMAIL_DOMAINS = [
+  'gmail.com','yahoo.com','yahoo.co.uk','hotmail.com','outlook.com','live.com',
+  'aol.com','icloud.com','mail.com','protonmail.com','zoho.com','yandex.com',
+  'gmx.com','rocketmail.com','ymail.com'
+];
+
+function isCustomSchoolEmail(email) {
+  const domain = (email.split('@')[1] || '').toLowerCase().trim();
+  if (!domain) return false;
+  return !BLOCKED_EMAIL_DOMAINS.includes(domain);
+}
+
+function checkCustomEmail(email, warningElId) {
+  const warnEl = document.getElementById(warningElId);
+  if (!warnEl) return;
+  const domain = (email.split('@')[1] || '').toLowerCase().trim();
+  if (!domain) { warnEl.style.display = 'none'; return; }
+  if (BLOCKED_EMAIL_DOMAINS.includes(domain)) {
+    warnEl.style.display = 'block';
+    warnEl.textContent = '⚠️ ' + domain + ' is a free email provider and is not accepted. Please use your school\'s own email domain (e.g. yourname@' + 'yourschool.edu.ng).';
+  } else {
+    warnEl.style.display = 'none';
+  }
+}
+
+let _capturedGeo = null;
+
+function captureSchoolLocation() {
+  const btn = document.getElementById('geo-capture-btn');
+  const status = document.getElementById('geo-status');
+  if (!navigator.geolocation) {
+    status.textContent = 'Location services are not available on this device.';
+    return;
+  }
+  btn.textContent = '📍 Getting location...';
+  btn.disabled = true;
+  status.textContent = '';
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      _capturedGeo = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+      btn.textContent = '✓ Location captured';
+      status.style.color = 'var(--green)';
+      status.textContent = `Captured: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)}m). This will be saved with your school record.`;
+
+      // Best-effort reverse geocode into the address field if it's empty
+      const addrField = document.getElementById('reg-address');
+      if (addrField && !addrField.value.trim()) {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+          const data = await res.json();
+          if (data && data.display_name) addrField.value = data.display_name;
+        } catch(e) { /* reverse geocoding is best-effort; ignore failures */ }
+      }
+      setTimeout(() => { btn.disabled = false; }, 800);
+    },
+    (err) => {
+      btn.textContent = '📍 Use my current location';
+      btn.disabled = false;
+      status.style.color = 'var(--red)';
+      status.textContent = 'Could not get location — ' + (err.message || 'permission denied') + '. You can still type the address manually.';
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
 async function registerUser(){
   const name=document.getElementById('reg-name').value.trim(),email=document.getElementById('reg-email').value.trim(),pass=document.getElementById('reg-pass').value;
-  const school=document.getElementById('reg-school').value.trim(),lga=document.getElementById('reg-lga').value.trim(),state=document.getElementById('reg-state').value,type=document.getElementById('reg-type').value;
+  const school=document.getElementById('reg-school').value.trim(),motto=document.getElementById('reg-motto').value.trim();
+  const lga=document.getElementById('reg-lga').value.trim(),state=document.getElementById('reg-state').value,type=document.getElementById('reg-type').value;
+  const phone=document.getElementById('reg-phone').value.trim(),address=document.getElementById('reg-address').value.trim();
   if(!name||!email||!pass||!school||!lga||!state){showToast('Fill in all required fields');return;}
+  if(!isCustomSchoolEmail(email)){
+    showToast('Please use your school\'s own email domain — free providers like Gmail or Yahoo are not accepted.');
+    regStep(1);
+    return;
+  }
   const btn=document.getElementById('reg-submit-btn');if(btn){btn.textContent='Creating...';btn.disabled=true;}
   try{
-    const cred=await auth.createUserWithEmailAndPassword(email,pass);
+    const cred=await withTimeout(auth.createUserWithEmailAndPassword(email,pass), 15000, 'Account creation');
     const uid=cred.user.uid,sid='school_'+uid;
     await db.collection('users').doc(uid).set({name,email,role:_role,schoolId:sid,createdAt:new Date().toISOString()});
-    await db.collection('schools').doc(sid).set({name:school,lga,state,type,principalName:name,principalEmail:email,schoolId:sid,createdAt:new Date().toISOString()});
+    const schoolRecord={
+      name:school,motto,lga,state,type,phone,address,
+      principalName:name,principalEmail:email,schoolId:sid,
+      createdAt:new Date().toISOString()
+    };
+    if(_capturedGeo) schoolRecord.location = _capturedGeo;
+    await db.collection('schools').doc(sid).set(schoolRecord);
     showToast('Account created! Welcome ✓');
   }catch(e){showToast('Error: '+e.message);btn.textContent='Create account & get started →';btn.disabled=false;}
 }
@@ -1390,18 +1673,50 @@ function signOutUser(){
   document.getElementById('main-app').style.display='none';showAuth('login');});
 }
 async function loadAndLaunch(){
+  const slowNotice = setTimeout(() => showToast('Still loading your school data... check your connection'), 5000);
   try{
-    const ps=await db.collection('users').doc(currentUser.uid).get();
+    // Staff (Staff ID + PIN) sessions sign in via a custom token minted by
+    // netlify/functions/staff-auth.js, which stamps role/schoolId/department/etc.
+    // as custom claims. On reload, Firebase Auth restores that session from
+    // IndexedDB — detect it here via claims instead of looking for a /users/{uid}
+    // doc, since staff profiles live under schools/{schoolId}/staffAccounts instead.
+    const tokenResult = await withTimeout(currentUser.getIdTokenResult(), 15000, 'Loading session');
+    const claims = tokenResult.claims;
+
+    if (claims.staffId) {
+      currentProfile = {
+        name: claims.name || 'Staff',
+        role: claims.role,
+        schoolId: claims.schoolId,
+        classAssigned: claims.classAssigned || '',
+        department: claims.department || null,
+        staffId: claims.staffId,
+        isStaffLogin: true
+      };
+      const ss=await withTimeout(db.collection('schools').doc(currentProfile.schoolId).get(), 15000, 'Loading school');
+      if(ss.exists)schoolData.settings=ss.data();
+      await withTimeout(loadSchoolData(), 15000, 'Loading school data');
+      await withTimeout(loadClassArms(), 15000, 'Loading classes');
+      clearTimeout(slowNotice);
+      showStaffApp();
+      return;
+    }
+
+    // Principal / LGA / State — email+password session, profile lives in /users/{uid}
+    const ps=await withTimeout(db.collection('users').doc(currentUser.uid).get(), 15000, 'Loading profile');
     if(!ps.exists){showAuth('register');return;}
     currentProfile=ps.data();
-    const ss=await db.collection('schools').doc(currentProfile.schoolId).get();
+    const ss=await withTimeout(db.collection('schools').doc(currentProfile.schoolId).get(), 15000, 'Loading school');
     if(ss.exists)schoolData.settings=ss.data();
-    await loadSchoolData();
-    await loadClassArms();
-    await loadStaffAccounts();
-    await loadTermPINs();
+    await withTimeout(loadSchoolData(), 15000, 'Loading school data');
+    await withTimeout(loadClassArms(), 15000, 'Loading classes');
+    clearTimeout(slowNotice);
     showMainApp();
-  }catch(e){showToast('Error: '+e.message);showAuth('login');}
+  }catch(e){
+    clearTimeout(slowNotice);
+    showToast('Error: '+e.message);
+    showAuth('login');
+  }
 }
 async function loadSchoolData(){
   if(!currentProfile?.schoolId)return;
@@ -1436,6 +1751,7 @@ function showMainApp(){
   const ur=document.getElementById('topbar-user-role');if(ur)ur.textContent=(currentProfile?.role||'principal').charAt(0).toUpperCase()+(currentProfile?.role||'principal').slice(1);
   const sn=document.getElementById('topbar-school-name');if(sn)sn.textContent=school?.name||'My School';
   if(window.innerWidth<769){const ma=document.getElementById('main-area');ma.style.marginLeft='0';ma.style.width='100%';}
+  applyRoleNav(currentProfile?.role);
   populateFeeDropdown();renderSubjects();render();startListener();
 }
 function startListener(){
@@ -1445,7 +1761,7 @@ function startListener(){
   db.collection('schools').doc(sid).collection('teachers').onSnapshot(s=>{schoolData.teachers={};s.forEach(d=>schoolData.teachers[d.id]=d.data());render();});
   db.collection('schools').doc(sid).collection('fees').onSnapshot(s=>{schoolData.fees=[];s.forEach(d=>schoolData.fees.push({id:d.id,...d.data()}));render();});
 }
-const TITLES={dashboard:'Dashboard',staffaccess:'Staff Access',staffmgmt:'Staff Logins',students:'Students',enrol:'Enrol Student',attendance:'Attendance',classes:'Classes','class-detail':'Class Detail','student-profile':'Student Profile',subjects:'Subjects',results:'Exam Results',timetable:'Timetable',teachers:'Teachers',fees:'School Fees',expenses:'Expenses',reports:'Reports',certificates:'Certificates',learn:'Learning Hub'};
+const TITLES={dashboard:'Dashboard',staffaccess:'Staff Access',staffmgmt:'Staff Logins',staffattendance:'Staff Attendance',students:'Students',enrol:'Enrol Student',attendance:'Attendance',classes:'Classes','class-detail':'Class Detail','student-profile':'Student Profile',subjects:'Subjects',results:'Exam Results',timetable:'Timetable',teachers:'Teachers',fees:'School Fees',expenses:'Expenses',reports:'Reports',certificates:'Certificates',learn:'Learning Hub'};
 function render(){
   const a=document.querySelector('.screen.active')?.id?.replace('screen-','');
   if(a==='dashboard')renderDashboard();
@@ -1456,7 +1772,6 @@ function render(){
   if(a==='reports')renderReports();
   if(a==='fees')renderFees();
   if(a==='expenses')renderExpenses();
-  if(a==='staffaccess'){loadTermPINs();loadStaffAccounts().then(renderStaffAccess);}
 }
 function switchScreen(name,btn){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -1583,25 +1898,341 @@ function scanFinger(idx){
   },1200);
 }
 function simulateScan(){if(_scanFinger!==null)return;const n=[0,1,2,3,4].find(i=>!_fpScanned.includes(i));if(n!==undefined)scanFinger(n);else showToast('All fingers registered');}
+// ══ STUDENT / PARENT PORTAL ══
+let _portalStudent = null;
+let _portalSchoolId = null;
+
+async function loginStudent() {
+  const studentId = (document.getElementById('student-id-input').value || '').trim().toUpperCase();
+  const pin = (document.getElementById('student-pin-input').value || '').trim();
+  if (!studentId || !pin) { showToast('Enter the Student ID and PIN'); return; }
+
+  const btn = document.querySelector('#student-login-form .btn-primary');
+  if (btn) { btn.textContent = 'Checking...'; btn.disabled = true; }
+
+  try {
+    const idxSnap = await db.collection('studentIdIndex').doc(studentId).get();
+    if (!idxSnap.exists) {
+      showToast('Student ID not found. Check with the school.');
+      if (btn) { btn.textContent = 'View Report →'; btn.disabled = false; }
+      return;
+    }
+    const { schoolId, studentDocId } = idxSnap.data();
+
+    const studentSnap = await db.collection('schools').doc(schoolId)
+      .collection('students').doc(studentDocId).get();
+
+    if (!studentSnap.exists) {
+      showToast('Student record not found.');
+      if (btn) { btn.textContent = 'View Report →'; btn.disabled = false; }
+      return;
+    }
+    const studentData = studentSnap.data();
+
+    if (studentData.studentPin !== pin) {
+      showToast('Incorrect PIN. Check with the school.');
+      if (btn) { btn.textContent = 'View Report →'; btn.disabled = false; }
+      return;
+    }
+
+    // Success — load everything needed for the report card
+    _portalStudent = { id: studentDocId, ...studentData };
+    _portalSchoolId = schoolId;
+
+    const schoolSnap = await db.collection('schools').doc(schoolId).get();
+    _portalStudent.__school = schoolSnap.exists ? schoolSnap.data() : {};
+
+    const [feesSnap, resultsSnap] = await Promise.all([
+      db.collection('schools').doc(schoolId).collection('fees').where('studentId','==',studentDocId).get(),
+      db.collection('schools').doc(schoolId).collection('results').where('studentId','==',studentDocId).get()
+    ]);
+    _portalStudent.__fees = [];
+    feesSnap.forEach(d => _portalStudent.__fees.push(d.data()));
+    _portalStudent.__results = [];
+    resultsSnap.forEach(d => _portalStudent.__results.push(d.data()));
+
+    // Pull punctuality/regularity from per-class attendance records for this term
+    const armKey = (studentData.class||'').replace(/ /g,'_');
+    const attSnap = await db.collection('schools').doc(schoolId)
+      .collection('classAttendance')
+      .where(firebase.firestore.FieldPath.documentId(), '>=', armKey + '_')
+      .where(firebase.firestore.FieldPath.documentId(), '<', armKey + '_\uf8ff')
+      .get();
+    let presentDays = 0, lateDays = 0, absentDays = 0, totalDays = 0;
+    attSnap.forEach(doc => {
+      const rec = doc.data();
+      if (rec[studentDocId]) {
+        totalDays++;
+        if (rec[studentDocId] === 'present') presentDays++;
+        else if (rec[studentDocId] === 'late') lateDays++;
+        else if (rec[studentDocId] === 'absent') absentDays++;
+      }
+    });
+    _portalStudent.__attendance = { presentDays, lateDays, absentDays, totalDays };
+
+    document.getElementById('firebase-setup').style.display = 'none';
+    document.getElementById('auth-wrapper').style.display = 'none';
+    document.getElementById('main-app').style.display = 'none';
+    document.getElementById('student-portal').style.display = 'block';
+
+    renderStudentPortal();
+
+  } catch (e) {
+    showToast('Error: ' + e.message);
+    if (btn) { btn.textContent = 'View Report →'; btn.disabled = false; }
+  }
+}
+
+function signOutStudentPortal() {
+  _portalStudent = null;
+  _portalSchoolId = null;
+  document.getElementById('student-portal').style.display = 'none';
+  showAuth('login');
+  setLoginType('student');
+}
+
+function renderStudentPortal() {
+  const s = _portalStudent;
+  const school = s.__school || {};
+  const att = s.__attendance || { presentDays:0, lateDays:0, absentDays:0, totalDays:0 };
+  const attRate = att.totalDays ? Math.round((att.presentDays / att.totalDays) * 100) : null;
+  const punctualityFlag = att.totalDays >= 5 && (att.lateDays / att.totalDays) > 0.3;
+
+  // Group results by term then subject
+  const termResults = { first: {}, second: {}, third: {} };
+  (s.__results || []).forEach(r => {
+    if (!termResults[r.term]) termResults[r.term] = {};
+    termResults[r.term][r.subject] = r.score;
+  });
+
+  const feeAmount = parseFloat(school.feeAmount) || 5000;
+  const termsFee = ['first','second','third'].map(term => {
+    const paid = (s.__fees||[]).filter(f=>f.term===term).reduce((sum,f)=>sum+(parseFloat(f.amount)||0),0);
+    return { term, paid, status: paid>=feeAmount?'paid':paid>0?'partial':'owing' };
+  });
+
+  const el = document.getElementById('student-portal-content');
+  el.innerHTML = `
+    <div id="report-card-printable">
+      <!-- Header -->
+      <div style="background:var(--sur);border:1px solid var(--bor);border-radius:var(--r);padding:20px;margin:16px 0;text-align:center;box-shadow:var(--shadow);">
+        <div style="font-size:11px;font-weight:700;color:var(--navy-light);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">${school.lga||''}, ${school.state||''}</div>
+        <div style="font-size:20px;font-weight:800;color:var(--navy);">${school.name || 'School'}</div>
+        <div style="font-size:12px;color:var(--tx3);margin-top:2px;">Student Report Card</div>
+      </div>
+
+      <!-- Student info -->
+      <div class="card">
+        <div class="card-body" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+          <div class="avatar lg">${initials(s.firstName,s.lastName)}</div>
+          <div style="flex:1;min-width:200px;">
+            <div style="font-size:18px;font-weight:800;color:var(--tx);">${s.firstName} ${s.lastName}</div>
+            <div style="font-size:12px;color:var(--tx3);margin-top:2px;">${s.class} · Admission No: ${s.admNo} · ${_activeSession}</div>
+          </div>
+          <button class="btn-sm btn-navy" style="color:#fff;" onclick="downloadReportCard()">⬇ Download PDF</button>
+        </div>
+      </div>
+
+      <!-- Attendance / punctuality -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">📋 Attendance &amp; Punctuality</span></div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:10px;">
+            <div class="metric-card a-blue" style="margin:0;"><div class="metric-label">Days Present</div><div class="metric-value" style="font-size:20px;">${att.presentDays}</div></div>
+            <div class="metric-card a-red" style="margin:0;"><div class="metric-label">Days Absent</div><div class="metric-value" style="font-size:20px;">${att.absentDays}</div></div>
+            <div class="metric-card a-gold" style="margin:0;"><div class="metric-label">Days Late</div><div class="metric-value" style="font-size:20px;">${att.lateDays}</div></div>
+            <div class="metric-card a-green" style="margin:0;"><div class="metric-label">Attendance Rate</div><div class="metric-value" style="font-size:20px;">${attRate!==null?attRate+'%':'—'}</div></div>
+          </div>
+          ${punctualityFlag ? '<div style="background:#fef3c7;border:1px solid #fbbf24;border-radius:var(--rs);padding:10px 14px;font-size:12px;color:#92400e;">⚠️ This student has been consistently late this term — over 30% of recorded school days.</div>' : ''}
+        </div>
+      </div>
+
+      <!-- Academic scores -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">📝 Academic Performance</span></div>
+        <div class="card-body">
+          ${['first','second','third'].map(term => {
+            const scores = termResults[term] || {};
+            const entries = Object.entries(scores);
+            if (!entries.length) return '';
+            const avg = Math.round(entries.reduce((a,[,v])=>a+v,0) / entries.length);
+            return `<div style="margin-bottom:16px;">
+              <div style="font-size:13px;font-weight:700;color:var(--tx);margin-bottom:8px;display:flex;align-items:center;gap:10px;">
+                ${{first:'First Term',second:'Second Term',third:'Third Term'}[term]}
+                <span class="score-grade ${getGrade(avg).cls}">${avg}% — ${getGrade(avg).grade}</span>
+              </div>
+              <div class="score-grid">
+                ${entries.map(([sub,score]) => {
+                  const g = getGrade(score);
+                  return `<div class="score-card"><div class="score-subject">${sub}</div><div style="display:flex;align-items:center;justify-content:space-between;"><span class="score-total">${score}%</span><span class="score-grade ${g.cls}">${g.grade}</span></div></div>`;
+                }).join('')}
+              </div>
+            </div>`;
+          }).join('') || '<div style="color:var(--tx3);font-size:13px;">No scores recorded yet.</div>'}
+        </div>
+      </div>
+
+      <!-- Health, sports, excursions -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><span class="card-title">🏥 Medical &amp; Health</span></div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--tx2);line-height:1.6;">${s.medical || 'No medical notes on file.'}</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">⚽ Sports &amp; Activities</span></div>
+          <div class="card-body">
+            ${(s.sportsActivities && s.sportsActivities.length)
+              ? s.sportsActivities.map(a => `<div class="info-row"><span class="info-label">${a.event||'Activity'}</span><span class="info-val">${a.position||'Participated'}</span></div>`).join('')
+              : '<p style="font-size:13px;color:var(--tx3);">No sports activity recorded this term.</p>'}
+          </div>
+        </div>
+      </div>
+
+      <!-- Excursions -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">🚌 Excursions &amp; Field Trips</span></div>
+        <div class="card-body">
+          ${(s.excursions && s.excursions.length)
+            ? s.excursions.map(e => `<div class="info-row"><span class="info-label">${e.name||'Trip'}</span><span class="info-val">${e.note||'Attended'}</span></div>`).join('')
+            : '<p style="font-size:13px;color:var(--tx3);">No excursions recorded this term.</p>'}
+        </div>
+      </div>
+
+      <!-- Conduct & comments -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">💬 Conduct &amp; Remarks</span></div>
+        <div class="card-body">
+          <div class="info-row"><span class="info-label">Conduct rating</span><span class="info-val">${s.conduct || 'Not yet rated'}</span></div>
+          <div class="divider"></div>
+          <div style="margin-bottom:10px;">
+            <div style="font-size:12px;font-weight:700;color:var(--tx2);margin-bottom:4px;">Class Teacher's Comment</div>
+            <p style="font-size:13px;color:var(--tx2);line-height:1.6;">${s.teacherComment || 'No comment recorded yet.'}</p>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--tx2);margin-bottom:4px;">Principal's Comment</div>
+            <p style="font-size:13px;color:var(--tx2);line-height:1.6;">${s.principalComment || 'No comment recorded yet.'}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fees -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">💰 Fee Status</span></div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${termsFee.map(({term,paid,status}) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bor);">
+              <span style="font-size:13px;font-weight:600;color:var(--tx);">${{first:'First Term',second:'Second Term',third:'Third Term'}[term]}</span>
+              <span class="fee-${status}">${status==='paid'?'Fully Paid':status==='partial'?'Partial (₦'+paid.toLocaleString()+')':'Not Paid'}</span>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function downloadReportCard() {
+  // Simple print-to-PDF approach — opens browser print dialog scoped to the report card
+  const printContents = document.getElementById('report-card-printable').innerHTML;
+  const win = window.open('', '_blank');
+  win.document.write(`
+    <html><head><title>Report Card — ${_portalStudent.firstName} ${_portalStudent.lastName}</title>
+    <style>
+      body{font-family:-apple-system,sans-serif;padding:24px;color:#0f172a;}
+      .card{border:1px solid #e2e8f0;border-radius:10px;margin-bottom:14px;padding:14px;}
+      .card-header{font-weight:700;margin-bottom:8px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;}
+      .info-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:13px;}
+      .metric-card{border:1px solid #e2e8f0;border-radius:8px;padding:10px;text-align:center;display:inline-block;width:23%;margin:4px;}
+      .metric-label{font-size:10px;color:#94a3b8;}
+      .metric-value{font-size:18px;font-weight:800;}
+      .score-card{border:1px solid #e2e8f0;border-radius:8px;padding:8px;display:inline-block;width:30%;margin:4px;}
+      @media print { button { display:none; } }
+    
+/* Mobile viewport height fix — prevents content being clipped on mobile browsers
+   where 100vh miscalculates due to address bar show/hide behavior */
+@supports (height: 100dvh) {
+  .auth-wrap, .auth-right { min-height: 100dvh; }
+}
+#auth-wrapper { -webkit-overflow-scrolling: touch; }
+
+@supports (height: 100dvh) {
+  .main-app, .sidebar, .main-area { height: 100dvh; }
+}
+</style>
+    </head><body>${printContents}</body></html>
+  `);
+  win.document.close();
+  setTimeout(() => win.print(), 300);
+}
+
+function generatePIN(length) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let pin = '';
+  for (let i = 0; i < length; i++) pin += chars[Math.floor(Math.random() * chars.length)];
+  return pin;
+}
+
 async function enrolStudent(){
   const fn=document.getElementById('enr-fname').value.trim(),ln=document.getElementById('enr-lname').value.trim();
   const cls=document.getElementById('enr-class').value,pp=document.getElementById('enr-phone').value.trim();
   const pn=document.getElementById('enr-parent').value.trim();
+  const parentEmail=document.getElementById('enr-parent-email')?.value.trim()||'';
   if(!fn||!ln||!cls){showToast('First name, last name and class required');return;}
   if(!pp){showToast('Parent phone required');return;}
   if(_fpScanned.length<2){showToast('Scan at least 2 fingerprints');return;}
   let adm=document.getElementById('enr-adm').value.trim();
   if(!adm){const c=Object.keys(schoolData.students).length+1,yr=new Date().getFullYear().toString().slice(-2);adm='ST'+yr+String(c).padStart(4,'0');}
-  const student={firstName:fn,lastName:ln,dob:document.getElementById('enr-dob').value,gender:document.getElementById('enr-gender').value,class:cls,admNo:adm,yearAdmitted:document.getElementById('enr-year').value,parentName:pn,parentPhone:pp,parentRel:document.getElementById('enr-rel').value,address:document.getElementById('enr-address').value.trim(),medical:document.getElementById('enr-medical').value.trim(),stateOrigin:document.getElementById('enr-state-origin').value,religion:document.getElementById('enr-religion').value,prevSchool:document.getElementById('enr-prev').value.trim(),fingerprints:_fpScanned.map(i=>'fp_'+i+'_'+Date.now()),enrolledAt:new Date().toISOString(),schoolId:currentProfile.schoolId};
+
+  // Generate a unique Student ID (school code + STU + number) and a PIN, same pattern as staff
+  const schoolCode=(schoolData.settings?.name||'SCH').replace(/[^A-Z]/gi,'').toUpperCase().slice(0,3);
+  const studentNum=String(Object.keys(schoolData.students).length+1).padStart(4,'0');
+  const studentId=`${schoolCode}-STU-${studentNum}`;
+  const studentPin=generatePIN(6);
+
+  const student={firstName:fn,lastName:ln,dob:document.getElementById('enr-dob').value,gender:document.getElementById('enr-gender').value,class:cls,admNo:adm,studentId,studentPin,yearAdmitted:document.getElementById('enr-year').value,parentName:pn,parentPhone:pp,parentEmail,parentRel:document.getElementById('enr-rel').value,address:document.getElementById('enr-address').value.trim(),medical:document.getElementById('enr-medical').value.trim(),stateOrigin:document.getElementById('enr-state-origin').value,religion:document.getElementById('enr-religion').value,prevSchool:document.getElementById('enr-prev').value.trim(),fingerprints:_fpScanned.map(i=>'fp_'+i+'_'+Date.now()),enrolledAt:new Date().toISOString(),schoolId:currentProfile.schoolId,
+    conduct:'', teacherComment:'', principalComment:'',
+    sportsActivities:[], excursions:[]};
   try{
     const ref=await db.collection('schools').doc(currentProfile.schoolId).collection('students').add(student);
-    schoolData.students[ref.id]=student;showToast(fn+' '+ln+' enrolled ✓');
+    schoolData.students[ref.id]=student;
+
+    // Lightweight lookup index so the student/parent portal can find the school by Student ID alone
+    await db.collection('studentIdIndex').doc(studentId).set({ schoolId: currentProfile.schoolId, studentDocId: ref.id });
+
+    showToast(fn+' '+ln+' enrolled ✓ Student ID: '+studentId);
     ['enr-fname','enr-lname','enr-dob','enr-parent','enr-phone','enr-adm','enr-address','enr-medical','enr-parent-email','enr-parent-occ','enr-prev'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
     document.getElementById('enr-class').value='';_fpScanned=[];
     [0,1,2,3,4].forEach(i=>{const el=document.getElementById('fp-f'+i);if(el)el.className='fp-finger';});
     document.getElementById('fp-box').className='fp-scanner';document.getElementById('fp-icon').textContent='👆';document.getElementById('fp-label').textContent='Tap to scan fingerprint';document.getElementById('fp-sub').textContent='Place finger on the scanner device';
+
+    // Offer to send login details to parent right away
+    setTimeout(() => {
+      if (confirm(`Send ${fn}'s Student ID and PIN to the parent via WhatsApp now?`)) {
+        sendStudentCredentialsWhatsApp(studentId, studentPin, fn+' '+ln, pp);
+      }
+    }, 400);
+
     switchScreen('students',document.getElementById('snav-students'));
   }catch(e){showToast('Error: '+e.message);}
+}
+
+function sendStudentCredentialsWhatsApp(studentId, pin, studentName, parentPhone) {
+  const school = schoolData.settings?.name || 'our school';
+  const msg = `*SchoolTrack Parent Portal — ${school}*\n\n`+
+    `Dear Parent/Guardian,\n\n`+
+    `${studentName} has been enrolled at ${school}. You can now view their report card, scores, attendance and fee status anytime.\n\n`+
+    `🆔 *Student ID:* ${studentId}\n`+
+    `🔑 *PIN:* ${pin}\n\n`+
+    `To view:\n`+
+    `1. Open schooltrackng.netlify.app\n`+
+    `2. Tap "Student / Parent"\n`+
+    `3. Enter the Student ID and PIN above\n\n`+
+    `Keep this PIN private — it gives access to your child's school records.`;
+  let phone = (parentPhone||'').replace(/\D/g,'');
+  if (phone.startsWith('0')) phone = '234' + phone.slice(1);
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg), '_blank');
 }
 
 // ATTENDANCE
@@ -1641,6 +2272,7 @@ function markAllPresent(){
 }
 async function saveAttendance(){
   if(!currentProfile?.schoolId)return;
+  if(!can(currentProfile.role,'attendance','edit')){showToast('Your role has view-only access to attendance.');return;}
   try{await db.collection('schools').doc(currentProfile.schoolId).collection('attendance').doc(todayKey()).set(_attState,{merge:true});schoolData.attendance={...schoolData.attendance,..._attState};showToast('Attendance saved ✓');}
   catch(e){showToast('Error: '+e.message);}
 }
@@ -1663,12 +2295,12 @@ function simulateGateScan(){
 // schoolData.classArms = { 'JSS 1': ['JSS 1A','JSS 1B'], 'Primary 1': ['Primary 1A'], ... }
 // Stored in Firestore: schools/{sid}/classArms/{level} → { arms: [...] }
 let _expandedLevels = new Set();
-let _activeTerm = localStorage.getItem('st_active_term') || 'first';
-let _activeSession = localStorage.getItem('st_active_session') || '2025/2026';
+let _activeTerm = safeStorage.getItem('st_active_term') || 'first';
+let _activeSession = safeStorage.getItem('st_active_session') || '2025/2026';
 
 function setActiveTerm(term) {
   _activeTerm = term;
-  localStorage.setItem('st_active_term', term);
+  safeStorage.setItem('st_active_term', term);
   const sel = document.getElementById('active-term-select');
   if(sel) sel.value = term;
 }
@@ -1845,14 +2477,90 @@ function renderTeachers(){
   const el=document.getElementById('teachers-list');
   const teachers=Object.entries(schoolData.teachers).map(([id,t])=>({id,...t}));
   if(!teachers.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">👩‍🏫</div><div class="empty-title">No teachers added yet</div><div class="empty-sub">Add your first teacher to get started.</div></div>';return;}
-  el.innerHTML=`<div class="card"><div class="card-body" style="padding:0;overflow-x:auto;"><table class="data-table"><thead><tr><th>Name</th><th>Class</th><th>Qualification</th><th>Subjects</th><th>Phone</th></tr></thead><tbody>${teachers.map(t=>`<tr><td><div style="font-weight:700;">${t.name}</div><div style="font-size:11px;color:var(--tx3);">${t.gender||''} · ${t.dateOfEmployment?'Joined '+t.dateOfEmployment:''}</div></td><td>${t.classAssigned||'—'}</td><td><span class="badge badge-blue">${t.qualification||'—'}</span></td><td style="font-size:12px;max-width:160px;">${t.subjects||'—'}</td><td><a href="tel:${t.phone}" style="color:var(--navy-light);">${t.phone||'—'}</a></td></tr>`).join('')}</tbody></table></div></div>`;
+  el.innerHTML=`<div class="card"><div class="card-body" style="padding:0;overflow-x:auto;"><table class="data-table"><thead><tr><th>Name</th><th>Class</th><th>Role(s)</th><th>Qualification</th><th>Subjects</th><th>Phone</th></tr></thead><tbody>${teachers.map(t=>`<tr><td><div style="font-weight:700;">${t.name}</div><div style="font-size:11px;color:var(--tx3);">${t.gender||''} · ${t.dateOfEmployment?'Joined '+t.dateOfEmployment:''}</div></td><td>${t.classAssigned||'—'}</td><td style="font-size:12px;">${(t.roles||[]).join(', ')||'—'}</td><td><span class="badge badge-blue">${t.qualification||'—'}</span></td><td style="font-size:12px;max-width:160px;">${Array.isArray(t.subjects)?t.subjects.join(', '):(t.subjects||'—')}</td><td><a href="tel:${t.phone}" style="color:var(--navy-light);">${t.phone||'—'}</a></td></tr>`).join('')}</tbody></table></div></div>`;
 }
+
+// Subjects checklist in the Add Teacher modal — pulled from the pre-loaded NERDC
+// curriculum lists (PRI_SUBJ / SEC_SUBJ) based on the selected class level, per
+// the request to fetch from the subject list instead of free-typing subject names.
+function renderTeacherSubjectChecklist(){
+  const cls=document.getElementById('t-class')?.value||'';
+  const box=document.getElementById('t-subjects-checklist');
+  if(!box)return;
+  if(!cls){box.innerHTML='<div style="font-size:12px;color:var(--tx3);grid-column:1/-1;">Select a class above to see its subjects.</div>';return;}
+  const list=cls.startsWith('Primary')?PRI_SUBJ:SEC_SUBJ;
+  box.innerHTML=list.map(s=>`<label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:400;color:var(--tx2);"><input type="checkbox" class="t-subj-check" value="${s}" style="width:auto;"> ${s}</label>`).join('');
+}
+
 async function saveTeacher(){
   const name=document.getElementById('t-name').value.trim(),phone=document.getElementById('t-phone').value.trim();
   if(!name||!phone){showToast('Name and phone required');return;}
-  const teacher={name,phone,email:document.getElementById('t-email').value.trim(),qualification:document.getElementById('t-qual').value,gender:document.getElementById('t-gender').value,classAssigned:document.getElementById('t-class').value,subjects:document.getElementById('t-subjects').value.trim(),dateOfEmployment:document.getElementById('t-doe').value,addedAt:new Date().toISOString()};
-  try{const ref=await db.collection('schools').doc(currentProfile.schoolId).collection('teachers').add(teacher);schoolData.teachers[ref.id]=teacher;closeModal('teacher-modal');showToast('Teacher added ✓');['t-name','t-phone','t-email','t-subjects','t-doe'].forEach(id=>document.getElementById(id).value='');renderTeachers();}
+  const roles=[];
+  if(document.getElementById('t-role-ct')?.checked)roles.push('Class Teacher');
+  if(document.getElementById('t-role-st')?.checked)roles.push('Subject Teacher');
+  if(document.getElementById('t-role-hod')?.checked)roles.push('HOD');
+  const subjects=Array.from(document.querySelectorAll('.t-subj-check:checked')).map(c=>c.value);
+  const teacher={name,phone,email:document.getElementById('t-email').value.trim(),qualification:document.getElementById('t-qual').value,gender:document.getElementById('t-gender').value,classAssigned:document.getElementById('t-class').value,roles,subjects,dateOfEmployment:document.getElementById('t-doe').value,addedAt:new Date().toISOString()};
+  try{
+    const ref=await db.collection('schools').doc(currentProfile.schoolId).collection('teachers').add(teacher);
+    schoolData.teachers[ref.id]=teacher;
+    closeModal('teacher-modal');
+    showToast('Teacher added ✓');
+    ['t-name','t-phone','t-email','t-doe'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('t-class').value='';
+    document.getElementById('t-qual').selectedIndex=0;
+    document.getElementById('t-gender').selectedIndex=0;
+    ['t-role-ct','t-role-st','t-role-hod'].forEach(id=>{const el=document.getElementById(id);if(el)el.checked=false;});
+    renderTeacherSubjectChecklist();
+    renderTeachers();
+    renderStaffToLink();
+  }
   catch(e){showToast('Error: '+e.message);}
+}
+
+// Pre-fills "Create Staff Login" from an existing Teacher record so the principal
+// doesn't have to retype name/phone/class/subjects — just confirm the role and save.
+function openGenerateKeyModal(teacherId){
+  const t=schoolData.teachers[teacherId];
+  if(!t){showToast('Teacher not found');return;}
+  document.getElementById('cs-linked-teacher-id').value=teacherId;
+  document.getElementById('cs-name').value=t.name||'';
+  document.getElementById('cs-phone').value=t.phone||'';
+  document.getElementById('cs-class').value=t.classAssigned||'';
+  document.getElementById('cs-subjects').value=Array.isArray(t.subjects)?t.subjects.join(', '):(t.subjects||'');
+  const roleMap={'HOD':'hod','Subject Teacher':'subject-teacher','Class Teacher':'teacher'};
+  const firstRole=(t.roles||[])[0];
+  document.getElementById('cs-role').value=roleMap[firstRole]||'teacher';
+  toggleDeptField();
+  openModal('create-staff-modal');
+}
+
+// Lists teachers who don't have a linked staff login yet, with a one-click
+// "Generate Key" action — the fix for "all teachers should appear here so I can
+// just click to create their key" instead of retyping into a blank form.
+function renderStaffToLink(){
+  const el=document.getElementById('staff-to-link-list');
+  const badge=document.getElementById('staff-to-link-count-badge');
+  if(!el)return;
+  const linkedIds=new Set((schoolData.staffAccounts||[]).map(a=>a.linkedTeacherId).filter(Boolean));
+  const teachers=Object.entries(schoolData.teachers||{}).map(([id,t])=>({id,...t})).filter(t=>!linkedIds.has(t.id));
+  if(badge)badge.textContent=teachers.length;
+  if(!teachers.length){
+    el.innerHTML='<div class="empty-state" style="padding:32px 20px;"><div class="empty-icon">✓</div><div class="empty-title">All teachers have a login</div><div class="empty-sub">New teachers you add will appear here.</div></div>';
+    return;
+  }
+  el.innerHTML=`<table class="data-table">
+    <thead><tr><th>Name</th><th>Class</th><th>Role(s)</th><th>Phone</th><th>Action</th></tr></thead>
+    <tbody>
+      ${teachers.map(t=>`<tr>
+        <td style="font-weight:700;">${t.name}</td>
+        <td style="font-size:12px;">${t.classAssigned||'—'}</td>
+        <td style="font-size:12px;">${(t.roles||[]).join(', ')||'—'}</td>
+        <td style="font-size:12px;">${t.phone||'—'}</td>
+        <td><button class="btn-sm btn-navy" style="color:#fff;font-size:11px;" onclick="openGenerateKeyModal('${t.id}')">🔑 Generate Key</button></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
 }
 
 // FEES
@@ -1946,7 +2654,7 @@ async function sendTutorMessage(){
 // UTILS
 function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
-function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+function showToast(msg){const t=document.getElementById('toast');if(!t){console.warn('Toast element missing:',msg);return;}t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
 function setSyncStatus(s){const dot=document.getElementById('sync-dot'),lbl=document.getElementById('sync-label');if(s==='ok'){dot.className='sync-dot ok';lbl.textContent='Synced';}else if(s==='err'){dot.className='sync-dot err';lbl.textContent='Offline';}else{dot.className='sync-dot';lbl.textContent='Connecting...';}}
 document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
 
@@ -2127,6 +2835,7 @@ function renderClassDetail() {
 
     <div class="class-tabs">
       <div class="class-tab ${_currentClassTab==='students'?'active':''}" onclick="setClassTab('students')">👥 Students (${students.length})</div>
+      <div class="class-tab ${_currentClassTab==='attendance'?'active':''}" onclick="setClassTab('attendance')">📋 Attendance</div>
       <div class="class-tab ${_currentClassTab==='curriculum'?'active':''}" onclick="setClassTab('curriculum')">📚 Curriculum</div>
       <div class="class-tab ${_currentClassTab==='fees'?'active':''}" onclick="setClassTab('fees')">💰 Fees</div>
       <div class="class-tab ${_currentClassTab==='results'?'active':''}" onclick="setClassTab('results')">📝 Results</div>
@@ -2134,6 +2843,9 @@ function renderClassDetail() {
 
     <div id="class-tab-students" class="class-tab-content ${_currentClassTab==='students'?'active':''}">
       ${renderClassStudentsTab(students)}
+    </div>
+    <div id="class-tab-attendance" class="class-tab-content ${_currentClassTab==='attendance'?'active':''}">
+      ${renderClassAttendanceTab(students)}
     </div>
     <div id="class-tab-curriculum" class="class-tab-content ${_currentClassTab==='curriculum'?'active':''}">
       ${renderCurriculumTab(level)}
@@ -2144,6 +2856,14 @@ function renderClassDetail() {
     <div id="class-tab-results" class="class-tab-content ${_currentClassTab==='results'?'active':''}">
       ${renderClassResultsTab(students, level)}
     </div>`;
+
+  // Load per-class attendance for today, then refresh attendance tab if currently visible
+  loadClassAttendanceToday(arm).then(() => {
+    if (_currentClassTab === 'attendance') {
+      const tab = document.getElementById('class-tab-attendance');
+      if (tab) tab.innerHTML = renderClassAttendanceTab(students);
+    }
+  });
 }
 
 function setClassTab(tab) {
@@ -2155,7 +2875,108 @@ function setClassTab(tab) {
   if(content) content.classList.add('active');
 }
 
+// -- CLASS ATTENDANCE TAB (sectioned per class arm) --
+let _classAttCache = {}; // arm -> { studentId: status }
+
+async function loadClassAttendanceToday(arm) {
+  if (!currentProfile?.schoolId) return;
+  try {
+    const doc = await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('classAttendance').doc(arm.replace(/ /g,'_') + '_' + todayKey()).get();
+    _classAttCache[arm] = doc.exists ? doc.data() : {};
+  } catch(e) { _classAttCache[arm] = {}; }
+}
+
+function renderClassAttendanceTab(students) {
+  const arm = _currentClassArm;
+  const state = _classAttCache[arm] || {};
+  const present = students.filter(s => state[s.id] === 'present').length;
+  const absent  = students.filter(s => state[s.id] === 'absent').length;
+  const late    = students.filter(s => state[s.id] === 'late').length;
+
+  if (!students.length) {
+    return '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No students in this class</div></div>';
+  }
+
+  return `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <div style="font-size:13px;color:var(--tx2);">${new Date().toLocaleDateString('en-NG',{weekday:'long',day:'numeric',month:'long'})} · ${arm} attendance</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-sm btn-green" style="color:#fff;" onclick="markClassAllPresent()">✓ All present</button>
+        <button class="btn-sm btn-navy" style="color:#fff;" onclick="saveClassAttendance()">💾 Save</button>
+      </div>
+    </div>
+    <div class="att-summary" style="margin-bottom:14px;">
+      <div class="att-sum-card"><div class="att-sum-num" style="color:var(--navy);">${students.length}</div><div class="att-sum-lbl">Total</div></div>
+      <div class="att-sum-card"><div class="att-sum-num" style="color:var(--green);">${present}</div><div class="att-sum-lbl">Present</div></div>
+      <div class="att-sum-card"><div class="att-sum-num" style="color:var(--red);">${absent}</div><div class="att-sum-lbl">Absent</div></div>
+      <div class="att-sum-card"><div class="att-sum-num" style="color:var(--amber);">${late}</div><div class="att-sum-lbl">Late</div></div>
+    </div>
+    <div class="att-grid">
+      ${students.map(s => {
+        const st = state[s.id];
+        return `<div class="att-card ${st==='present'?'mp':st==='absent'?'ma':st==='late'?'ml':''}" id="catt-${s.id}">
+          <div class="avatar sm">${initials(s.firstName,s.lastName)}</div>
+          <div style="flex:1;min-width:0;"><div class="att-name">${s.firstName} ${s.lastName}</div><div class="att-cls">${s.admNo}</div></div>
+          <div class="att-btns">
+            <button class="att-btn ${st==='present'?'p':''}" onclick="setClassAtt('${s.id}','present')" title="Present">✓</button>
+            <button class="att-btn ${st==='late'?'l':''}" onclick="setClassAtt('${s.id}','late')" title="Late">⏰</button>
+            <button class="att-btn ${st==='absent'?'a':''}" onclick="setClassAtt('${s.id}','absent')" title="Absent">✗</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function setClassAtt(studentId, status) {
+  const arm = _currentClassArm;
+  if (!_classAttCache[arm]) _classAttCache[arm] = {};
+  _classAttCache[arm][studentId] = _classAttCache[arm][studentId] === status ? null : status;
+
+  const card = document.getElementById('catt-' + studentId);
+  const st = _classAttCache[arm][studentId];
+  if (card) {
+    card.className = 'att-card' + (st ? (st==='present'?' mp':st==='absent'?' ma':' ml') : '');
+    const b = card.querySelectorAll('.att-btn');
+    b[0].className = 'att-btn' + (st==='present'?' p':'');
+    b[1].className = 'att-btn' + (st==='late'?' l':'');
+    b[2].className = 'att-btn' + (st==='absent'?' a':'');
+  }
+  // Refresh summary counts
+  const students = getStudentsInArm(arm);
+  const tab = document.getElementById('class-tab-attendance');
+  if (tab) tab.innerHTML = renderClassAttendanceTab(students);
+}
+
+function markClassAllPresent() {
+  const arm = _currentClassArm;
+  const students = getStudentsInArm(arm);
+  if (!_classAttCache[arm]) _classAttCache[arm] = {};
+  students.forEach(s => _classAttCache[arm][s.id] = 'present');
+  const tab = document.getElementById('class-tab-attendance');
+  if (tab) tab.innerHTML = renderClassAttendanceTab(students);
+  showToast('All marked present');
+}
+
+async function saveClassAttendance() {
+  const arm = _currentClassArm;
+  if (!currentProfile?.schoolId || !arm) return;
+  try {
+    const docId = arm.replace(/ /g,'_') + '_' + todayKey();
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('classAttendance').doc(docId).set(_classAttCache[arm] || {}, { merge: true });
+
+    // Also roll into the school-wide attendance doc so dashboard/global Attendance screen stays accurate
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('attendance').doc(todayKey()).set(_classAttCache[arm] || {}, { merge: true });
+    schoolData.attendance = { ...schoolData.attendance, ...(_classAttCache[arm]||{}) };
+
+    showToast(arm + ' attendance saved ✓');
+  } catch(e) { showToast('Error: ' + e.message); }
+}
+
 // -- STUDENTS TAB --
+
 function renderClassStudentsTab(students) {
   if(!students.length) return `<div class="empty-state"><div class="empty-icon">🎓</div><div class="empty-title">No students in this class</div><div class="empty-sub">Enrol students and assign them to this class arm.</div></div>`;
   const fees = schoolData.fees || [];
@@ -2186,35 +3007,84 @@ function renderClassStudentsTab(students) {
 }
 
 // -- CURRICULUM TAB --
+function getCurriculumKey(level) {
+  // Curriculum is stored per CLASS LEVEL (e.g. "JSS 1"), shared by all arms (1A, 1B, 1C)
+  return level.replace(/ /g, '_');
+}
+
+async function loadCurriculumForLevel(level) {
+  if (!currentProfile?.schoolId) return null;
+  const key = getCurriculumKey(level);
+  try {
+    const doc = await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('curriculum').doc(key).get();
+    if (doc.exists) return doc.data();
+    // No custom curriculum yet — seed from the default NERDC topics so the school
+    // isn't starting from a blank page, then save that seed so it becomes editable.
+    const defaults = getCurriculumForLevel(level);
+    const seeded = { subjects: defaults, updatedAt: new Date().toISOString() };
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('curriculum').doc(key).set(seeded);
+    return seeded;
+  } catch(e) { return { subjects: getCurriculumForLevel(level) }; }
+}
+
+let _curriculumCache = {}; // level -> { subjects: {...} }
+
 function renderCurriculumTab(level) {
-  const curriculum = getCurriculumForLevel(level);
+  // Show a loading state immediately, then fetch + re-render once ready
+  const key = getCurriculumKey(level);
+  if (!_curriculumCache[key]) {
+    loadCurriculumForLevel(level).then(data => {
+      _curriculumCache[key] = data;
+      const tab = document.getElementById('class-tab-curriculum');
+      if (tab && _currentClassTab === 'curriculum') tab.innerHTML = renderCurriculumTabContent(level);
+    });
+    return '<div class="empty-state" style="padding:32px 0;"><div class="empty-icon">📚</div><div class="empty-title">Loading curriculum...</div></div>';
+  }
+  return renderCurriculumTabContent(level);
+}
+
+function renderCurriculumTabContent(level) {
+  const key = getCurriculumKey(level);
+  const curriculum = (_curriculumCache[key] && _curriculumCache[key].subjects) || {};
   const subjects = Object.keys(curriculum);
   const termLabel = {first:'First Term',second:'Second Term',third:'Third Term'}[_activeTerm];
-  const coveredKey = 'covered_'+_currentClassArm+'_'+_activeTerm;
-  const covered = JSON.parse(localStorage.getItem(coveredKey)||'{}');
+  const coveredKey = key + '_' + _activeTerm;
+  const covered = (curriculum.__covered && curriculum.__covered[coveredKey]) || {};
   const totalTopics = subjects.reduce((s,sub)=>s+(curriculum[sub]?.length||0),0);
-  const coveredCount = Object.values(covered).flat().length;
+  let coveredCount = 0;
+  subjects.forEach(sub => { coveredCount += (covered[sub]||[]).length; });
 
   let html = `
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
       <div>
-        <div style="font-size:14px;font-weight:700;color:var(--tx);">${_currentClassArm} — ${termLabel} Curriculum</div>
-        <div style="font-size:12px;color:var(--tx3);margin-top:2px;">${coveredCount} of ${totalTopics} topics covered</div>
+        <div style="font-size:14px;font-weight:700;color:var(--tx);">${level} — ${termLabel} Curriculum</div>
+        <div style="font-size:12px;color:var(--tx3);margin-top:2px;">${coveredCount} of ${totalTopics} topics covered · Shared across all ${level} arms</div>
       </div>
-      <div style="height:8px;width:200px;background:var(--bor);border-radius:4px;overflow:hidden;">
-        <div style="height:100%;width:${Math.round(coveredCount/totalTopics*100)||0}%;background:var(--green);border-radius:4px;transition:width .4s;"></div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="height:8px;width:140px;background:var(--bor);border-radius:4px;overflow:hidden;">
+          <div style="height:100%;width:${totalTopics?Math.round(coveredCount/totalTopics*100):0}%;background:var(--green);border-radius:4px;transition:width .4s;"></div>
+        </div>
+        <button class="btn-sm btn-navy" style="color:#fff;font-size:11px;" onclick="openModal('add-subject-modal')">+ Subject</button>
       </div>
     </div>
     <div class="term-selector">
       ${['first','second','third'].map(t=>`<button class="term-btn ${_activeTerm===t?'active':''}" onclick="setActiveTerm('${t}');renderClassDetail();">${{first:'First Term',second:'Second Term',third:'Third Term'}[t]}</button>`).join('')}
     </div>`;
 
+  if (!subjects.length) {
+    html += `<div class="empty-state"><div class="empty-icon">📚</div><div class="empty-title">No subjects yet</div><div class="empty-sub">Click "+ Subject" above to add the first subject for ${level}.</div></div>`;
+    return html;
+  }
+
   subjects.forEach(subject => {
     const topics = curriculum[subject] || [];
     const coveredTopics = covered[subject] || [];
     const pct = topics.length ? Math.round(coveredTopics.length/topics.length*100) : 0;
+    const safeSub = subject.replace(/"/g, '&quot;');
     html += `<div class="curriculum-subject">
-      <div class="curriculum-subject-header" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+      <div class="curriculum-subject-header" style="cursor:pointer;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
         <span class="curriculum-subject-name">${subject}</span>
         <span class="curriculum-progress">
           <span style="font-weight:700;color:var(--green);">${coveredTopics.length}/${topics.length}</span>
@@ -2222,17 +3092,20 @@ function renderCurriculumTab(level) {
             <div style="height:100%;width:${pct}%;background:var(--green);border-radius:3px;"></div>
           </div>
           ${pct}%
+          <button class="btn-sm btn-outline" style="font-size:10px;padding:3px 8px;margin-left:6px;" onclick="event.stopPropagation();promptAddTopic('${level}','${safeSub}')">+ Topic</button>
+          <button class="btn-sm btn-danger" style="font-size:10px;padding:3px 8px;" onclick="event.stopPropagation();removeSubject('${level}','${safeSub}')">Remove</button>
         </span>
       </div>
       <div class="curriculum-topics" style="display:none;">
         ${topics.map((topic,i) => {
-          const done = coveredTopics.includes(topic);
+          const done = coveredTopics.includes(i);
           return `<div class="curriculum-topic">
-            <div class="topic-check ${done?'done':''}" onclick="toggleTopic('${subject}','${topic.replace(/'/g,"\'")}')">
+            <div class="topic-check ${done?'done':''}" onclick="toggleTopic('${level}','${safeSub}',${i})">
               ${done?'✓':''}
             </div>
-            <div class="topic-name ${done?'done':''}">${topic}</div>
+            <div class="topic-name ${done?'done':''}" ondblclick="promptEditTopic('${level}','${safeSub}',${i})" title="Double-click to edit">${topic}</div>
             <div class="topic-week">Week ${i+1}</div>
+            <button class="btn-sm btn-outline" style="font-size:9px;padding:2px 6px;" onclick="removeTopic('${level}','${safeSub}',${i})">✕</button>
           </div>`;
         }).join('')}
       </div>
@@ -2241,19 +3114,130 @@ function renderCurriculumTab(level) {
   return html;
 }
 
-function toggleTopic(subject, topic) {
-  const coveredKey = 'covered_'+_currentClassArm+'_'+_activeTerm;
-  const covered = JSON.parse(localStorage.getItem(coveredKey)||'{}');
-  if(!covered[subject]) covered[subject] = [];
-  const idx = covered[subject].indexOf(topic);
-  if(idx >= 0) covered[subject].splice(idx,1);
-  else covered[subject].push(topic);
-  localStorage.setItem(coveredKey, JSON.stringify(covered));
-  // Re-render just the curriculum tab
+async function toggleTopic(level, subject, topicIndex) {
+  const key = getCurriculumKey(level);
+  const data = _curriculumCache[key];
+  if (!data) return;
+  if (!data.__covered) data.__covered = {};
+  const coveredKey = key + '_' + _activeTerm;
+  if (!data.__covered[coveredKey]) data.__covered[coveredKey] = {};
+  if (!data.__covered[coveredKey][subject]) data.__covered[coveredKey][subject] = [];
+
+  const arr = data.__covered[coveredKey][subject];
+  const idx = arr.indexOf(topicIndex);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(topicIndex);
+
   const tab = document.getElementById('class-tab-curriculum');
-  if(tab) tab.innerHTML = renderCurriculumTab(_currentClassLevel);
+  if (tab) tab.innerHTML = renderCurriculumTabContent(level);
+
+  try {
+    const update = {};
+    update['__covered.' + coveredKey + '.' + subject] = arr;
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('curriculum').doc(key).set(update, { merge: true });
+  } catch(e) { showToast('Sync error: ' + e.message); }
 }
 
+function promptAddTopic(level, subject) {
+  const topic = prompt(`New topic for ${subject} (${level}):`);
+  if (!topic || !topic.trim()) return;
+  addTopicToFirestore(level, subject, topic.trim());
+}
+
+async function addTopicToFirestore(level, subject, topic) {
+  const key = getCurriculumKey(level);
+  const data = _curriculumCache[key];
+  if (!data || !data.subjects) return;
+  if (!data.subjects[subject]) data.subjects[subject] = [];
+  data.subjects[subject].push(topic);
+
+  const tab = document.getElementById('class-tab-curriculum');
+  if (tab) tab.innerHTML = renderCurriculumTabContent(level);
+
+  try {
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('curriculum').doc(key).set({ subjects: data.subjects }, { merge: true });
+    showToast('Topic added ✓');
+  } catch(e) { showToast('Error: ' + e.message); }
+}
+
+function promptEditTopic(level, subject, topicIndex) {
+  const key = getCurriculumKey(level);
+  const data = _curriculumCache[key];
+  const current = data?.subjects?.[subject]?.[topicIndex];
+  if (current === undefined) return;
+  const updated = prompt('Edit topic:', current);
+  if (updated === null || !updated.trim()) return;
+  data.subjects[subject][topicIndex] = updated.trim();
+
+  const tab = document.getElementById('class-tab-curriculum');
+  if (tab) tab.innerHTML = renderCurriculumTabContent(level);
+
+  db.collection('schools').doc(currentProfile.schoolId)
+    .collection('curriculum').doc(key).set({ subjects: data.subjects }, { merge: true })
+    .then(() => showToast('Topic updated ✓'))
+    .catch(e => showToast('Error: ' + e.message));
+}
+
+async function removeTopic(level, subject, topicIndex) {
+  if (!confirm('Remove this topic?')) return;
+  const key = getCurriculumKey(level);
+  const data = _curriculumCache[key];
+  if (!data || !data.subjects?.[subject]) return;
+  data.subjects[subject].splice(topicIndex, 1);
+
+  const tab = document.getElementById('class-tab-curriculum');
+  if (tab) tab.innerHTML = renderCurriculumTabContent(level);
+
+  try {
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('curriculum').doc(key).set({ subjects: data.subjects }, { merge: true });
+    showToast('Topic removed');
+  } catch(e) { showToast('Error: ' + e.message); }
+}
+
+async function removeSubject(level, subject) {
+  if (!confirm(`Remove "${subject}" entirely from ${level}'s curriculum? This deletes all its topics and progress.`)) return;
+  const key = getCurriculumKey(level);
+  const data = _curriculumCache[key];
+  if (!data || !data.subjects) return;
+  delete data.subjects[subject];
+
+  const tab = document.getElementById('class-tab-curriculum');
+  if (tab) tab.innerHTML = renderCurriculumTabContent(level);
+
+  try {
+    const update = {};
+    update['subjects.' + subject] = firebase.firestore.FieldValue.delete();
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('curriculum').doc(key).update(update);
+    showToast('Subject removed');
+  } catch(e) { showToast('Error: ' + e.message); }
+}
+
+async function addNewSubject() {
+  const name = document.getElementById('new-subject-name').value.trim();
+  if (!name) { showToast('Enter a subject name'); return; }
+  const level = _currentClassLevel;
+  const key = getCurriculumKey(level);
+  if (!_curriculumCache[key]) _curriculumCache[key] = { subjects: {} };
+  if (!_curriculumCache[key].subjects) _curriculumCache[key].subjects = {};
+  if (_curriculumCache[key].subjects[name]) { showToast('Subject already exists'); return; }
+  _curriculumCache[key].subjects[name] = [];
+
+  try {
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('curriculum').doc(key).set({ subjects: _curriculumCache[key].subjects }, { merge: true });
+    showToast(name + ' added ✓');
+    document.getElementById('new-subject-name').value = '';
+    closeModal('add-subject-modal');
+    const tab = document.getElementById('class-tab-curriculum');
+    if (tab) tab.innerHTML = renderCurriculumTabContent(level);
+  } catch(e) { showToast('Error: ' + e.message); }
+}
+
+// -- FEES TAB --
 // -- FEES TAB --
 function renderClassFeesTab(students) {
   if(!students.length) return `<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-title">No students enrolled</div></div>`;
@@ -2356,7 +3340,7 @@ function renderClassResultsTab(students, level) {
           ${students.map(s => {
             const scores = subjects.map(sub => {
               const key = s.id+'_'+_activeTerm+'_'+sub.replace(/\s/g,'_');
-              return parseFloat(localStorage.getItem('score_'+key)) || null;
+              return parseFloat(safeStorage.getItem('score_'+key)) || null;
             });
             const filled = scores.filter(x=>x!==null);
             const total = filled.reduce((a,b)=>a+b,0);
@@ -2385,16 +3369,17 @@ function renderClassResultsTab(students, level) {
 }
 
 function saveScore(studentId, subjectKey, value) {
+  if(!can(currentProfile?.role,'scores','edit')){showToast('Your role has view-only access to scores.');return;}
   const key = 'score_' + studentId + '_' + _activeTerm + '_' + subjectKey;
   if(value && !isNaN(parseFloat(value))) {
-    localStorage.setItem(key, parseFloat(value));
+    safeStorage.setItem(key, parseFloat(value));
     // Also save to Firestore
     const docKey = studentId + '_' + _activeTerm + '_' + subjectKey;
     db.collection('schools').doc(currentProfile?.schoolId).collection('results').doc(docKey)
       .set({ studentId, subject: subjectKey.replace(/_/g,' '), score: parseFloat(value), term: _activeTerm, savedAt: new Date().toISOString() }, {merge:true})
       .catch(()=>{});
   } else {
-    localStorage.removeItem(key);
+    safeStorage.removeItem(key);
   }
 }
 
@@ -2433,7 +3418,7 @@ function renderStudentProfile() {
   const termScores = ['first','second','third'].map(term => {
     const scores = subjects.map(sub => {
       const key = 'score_' + _currentStudentId + '_' + term + '_' + sub.replace(/\s/g,'_');
-      return { sub, score: parseFloat(localStorage.getItem(key)) || null };
+      return { sub, score: parseFloat(safeStorage.getItem(key)) || null };
     });
     return { term, scores };
   });
@@ -2469,6 +3454,7 @@ function renderStudentProfile() {
       <div class="class-tab ${_studentProfileTab==='scores'?'active':''}" onclick="setStudentTab('scores')">📝 Scores</div>
       <div class="class-tab ${_studentProfileTab==='fees'?'active':''}" onclick="setStudentTab('fees')">💰 Fees</div>
       <div class="class-tab ${_studentProfileTab==='attendance'?'active':''}" onclick="setStudentTab('attendance')">📋 Attendance</div>
+      <div class="class-tab ${_studentProfileTab==='report'?'active':''}" onclick="setStudentTab('report')">🎖️ Report Card Info</div>
     </div>
 
     <div id="sp-tab-overview" class="class-tab-content ${_studentProfileTab==='overview'?'active':''}">
@@ -2568,7 +3554,165 @@ function renderStudentProfile() {
         <div class="empty-title">Today: ${attStatus||'Not marked'}</div>
         <div class="empty-sub">Full attendance history per term coming in the next update. For now, check the Attendance screen for daily records.</div>
       </div>
+    </div>
+
+    <div id="sp-tab-report" class="class-tab-content ${_studentProfileTab==='report'?'active':''}">
+      <div style="background:var(--navy-pale);border:1px solid rgba(37,99,168,.15);border-radius:var(--rs);padding:12px 14px;margin-bottom:16px;font-size:12px;color:var(--navy-mid);line-height:1.6;">
+        Everything entered here appears on ${s.firstName}'s report card, visible to the parent through the Student/Parent Portal.
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">⭐ Conduct Rating</span></div>
+        <div class="card-body">
+          <select id="rc-conduct" style="margin-bottom:10px;">
+            <option value="">— Not rated —</option>
+            <option value="Excellent" ${s.conduct==='Excellent'?'selected':''}>Excellent</option>
+            <option value="Good" ${s.conduct==='Good'?'selected':''}>Good</option>
+            <option value="Fair" ${s.conduct==='Fair'?'selected':''}>Fair</option>
+            <option value="Needs Improvement" ${s.conduct==='Needs Improvement'?'selected':''}>Needs Improvement</option>
+          </select>
+          <button class="btn-sm btn-navy" style="color:#fff;" onclick="saveConductRating()">Save</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">🏥 Medical Notes</span></div>
+        <div class="card-body">
+          <textarea id="rc-medical" rows="2" placeholder="e.g. Asthmatic — carries inhaler. No incidents this term.">${s.medical||''}</textarea>
+          <button class="btn-sm btn-navy" style="color:#fff;margin-top:8px;" onclick="saveMedicalNotes()">Save</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">⚽ Sports &amp; Activities</span>
+          <button class="btn-sm btn-outline" onclick="addSportsEntry()">+ Add</button>
+        </div>
+        <div class="card-body" id="rc-sports-list">
+          ${(s.sportsActivities||[]).map((a,i) => `
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+              <input type="text" value="${a.event||''}" placeholder="Event (e.g. Inter-house sports — 100m)" style="flex:2;" onchange="updateSportsEntry(${i},'event',this.value)">
+              <input type="text" value="${a.position||''}" placeholder="Position (e.g. 1st place)" style="flex:1;" onchange="updateSportsEntry(${i},'position',this.value)">
+              <button class="btn-sm btn-danger" onclick="removeSportsEntry(${i})">✕</button>
+            </div>`).join('') || '<p style="font-size:12px;color:var(--tx3);">No activities added yet.</p>'}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🚌 Excursions &amp; Field Trips</span>
+          <button class="btn-sm btn-outline" onclick="addExcursionEntry()">+ Add</button>
+        </div>
+        <div class="card-body" id="rc-excursions-list">
+          ${(s.excursions||[]).map((e,i) => `
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+              <input type="text" value="${e.name||''}" placeholder="Trip name (e.g. National Museum visit)" style="flex:2;" onchange="updateExcursionEntry(${i},'name',this.value)">
+              <input type="text" value="${e.note||''}" placeholder="Note (e.g. Attended, well behaved)" style="flex:1;" onchange="updateExcursionEntry(${i},'note',this.value)">
+              <button class="btn-sm btn-danger" onclick="removeExcursionEntry(${i})">✕</button>
+            </div>`).join('') || '<p style="font-size:12px;color:var(--tx3);">No excursions added yet.</p>'}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">💬 Class Teacher's Comment</span></div>
+        <div class="card-body">
+          <textarea id="rc-teacher-comment" rows="3" placeholder="e.g. ${s.firstName} has shown great improvement in Mathematics this term...">${s.teacherComment||''}</textarea>
+          <button class="btn-sm btn-navy" style="color:#fff;margin-top:8px;" onclick="saveTeacherComment()">Save</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">🏫 Principal's Comment</span></div>
+        <div class="card-body">
+          <textarea id="rc-principal-comment" rows="3" placeholder="e.g. A pleasure to have in school. Keep up the good work.">${s.principalComment||''}</textarea>
+          <button class="btn-sm btn-navy" style="color:#fff;margin-top:8px;" onclick="savePrincipalComment()">Save</button>
+        </div>
+      </div>
     </div>`;
+}
+
+// -- REPORT CARD INPUT HANDLERS --
+async function updateStudentField(field, value) {
+  if (!_currentStudentId || !currentProfile?.schoolId) return;
+  try {
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('students').doc(_currentStudentId).update({ [field]: value });
+    if (schoolData.students[_currentStudentId]) schoolData.students[_currentStudentId][field] = value;
+    showToast('Saved ✓');
+  } catch(e) { showToast('Error: ' + e.message); }
+}
+
+function saveConductRating() {
+  const val = document.getElementById('rc-conduct').value;
+  updateStudentField('conduct', val);
+}
+function saveMedicalNotes() {
+  const val = document.getElementById('rc-medical').value.trim();
+  updateStudentField('medical', val);
+}
+function saveTeacherComment() {
+  const val = document.getElementById('rc-teacher-comment').value.trim();
+  updateStudentField('teacherComment', val);
+}
+function savePrincipalComment() {
+  const val = document.getElementById('rc-principal-comment').value.trim();
+  updateStudentField('principalComment', val);
+}
+
+function addSportsEntry() {
+  const s = schoolData.students[_currentStudentId];
+  if (!s.sportsActivities) s.sportsActivities = [];
+  s.sportsActivities.push({ event:'', position:'' });
+  updateStudentField('sportsActivities', s.sportsActivities);
+  renderStudentProfile();
+  setStudentTabSilent('report');
+}
+function updateSportsEntry(i, field, value) {
+  const s = schoolData.students[_currentStudentId];
+  if (!s.sportsActivities) return;
+  s.sportsActivities[i][field] = value;
+  updateStudentField('sportsActivities', s.sportsActivities);
+}
+function removeSportsEntry(i) {
+  const s = schoolData.students[_currentStudentId];
+  if (!s.sportsActivities) return;
+  s.sportsActivities.splice(i, 1);
+  updateStudentField('sportsActivities', s.sportsActivities);
+  renderStudentProfile();
+  setStudentTabSilent('report');
+}
+
+function addExcursionEntry() {
+  const s = schoolData.students[_currentStudentId];
+  if (!s.excursions) s.excursions = [];
+  s.excursions.push({ name:'', note:'' });
+  updateStudentField('excursions', s.excursions);
+  renderStudentProfile();
+  setStudentTabSilent('report');
+}
+function updateExcursionEntry(i, field, value) {
+  const s = schoolData.students[_currentStudentId];
+  if (!s.excursions) return;
+  s.excursions[i][field] = value;
+  updateStudentField('excursions', s.excursions);
+}
+function removeExcursionEntry(i) {
+  const s = schoolData.students[_currentStudentId];
+  if (!s.excursions) return;
+  s.excursions.splice(i, 1);
+  updateStudentField('excursions', s.excursions);
+  renderStudentProfile();
+  setStudentTabSilent('report');
+}
+
+function setStudentTabSilent(tab) {
+  _studentProfileTab = tab;
+  document.querySelectorAll('#student-profile-content .class-tab').forEach(t => {
+    t.classList.toggle('active', t.getAttribute('onclick')?.includes("'"+tab+"'"));
+  });
+  document.querySelectorAll('#student-profile-content .class-tab-content').forEach(t=>t.classList.remove('active'));
+  const content = document.getElementById('sp-tab-'+tab);
+  if(content) content.classList.add('active');
 }
 
 function setStudentTab(tab) {
@@ -2621,183 +3765,6 @@ function updateStaffIdPreview() {
 }
 
 // ── TERM PIN MANAGEMENT ──
-async function loadTermPINs() {
-  if (!currentProfile?.schoolId) return;
-  try {
-    const doc = await db.collection('schools').doc(currentProfile.schoolId)
-      .collection('settings').doc('termPINs').get();
-    if (doc.exists) {
-      schoolData.termPINs = doc.data();
-    } else {
-      schoolData.termPINs = {};
-    }
-  } catch(e) {
-    schoolData.termPINs = {};
-  }
-  renderTermPINs();
-}
-
-function renderTermPINs() {
-  const pins = schoolData.termPINs || {};
-  ['first','second','third'].forEach(term => {
-    const el = document.getElementById('pin-' + term);
-    const dateEl = document.getElementById('pin-' + term + '-date');
-    if (el) el.textContent = pins[term]?.pin || '——';
-    if (dateEl) dateEl.textContent = pins[term]?.createdAt ?
-      'Set ' + new Date(pins[term].createdAt).toLocaleDateString('en-NG', {day:'numeric',month:'short',year:'numeric'}) : 'Not set';
-  });
-}
-
-// generateSchoolPIN moved
-
-// ── STAFF ACCOUNTS ──
-async function loadStaffAccounts() {
-  if (!currentProfile?.schoolId) return;
-  try {
-    const snap = await db.collection('schools').doc(currentProfile.schoolId)
-      .collection('staffAccounts').get();
-    schoolData.staffAccounts = [];
-    snap.forEach(d => schoolData.staffAccounts.push({ id: d.id, ...d.data() }));
-  } catch(e) {
-    schoolData.staffAccounts = [];
-  }
-}
-
-
-function setLoginType(type) {
-  const adminForm = document.getElementById('admin-login-form');
-  const staffForm = document.getElementById('staff-login-form');
-  const adminBtn = document.getElementById('toggle-admin');
-  const staffBtn = document.getElementById('toggle-staff');
-
-  if (type === 'admin') {
-    adminForm.style.display = 'block';
-    staffForm.style.display = 'none';
-    adminBtn.style.background = 'var(--navy)';
-    adminBtn.style.color = '#fff';
-    staffBtn.style.background = 'transparent';
-    staffBtn.style.color = 'var(--tx2)';
-  } else {
-    adminForm.style.display = 'none';
-    staffForm.style.display = 'block';
-    staffBtn.style.background = 'var(--navy)';
-    staffBtn.style.color = '#fff';
-    adminBtn.style.background = 'transparent';
-    adminBtn.style.color = 'var(--tx2)';
-    document.getElementById('staff-id-input')?.focus();
-  }
-}
-
-async function staffLogin() {
-  const staffId = document.getElementById('staff-id-input')?.value.trim().toUpperCase();
-  const pin = document.getElementById('staff-pin-input')?.value.trim();
-  if (!staffId || !pin) { showToast('Enter your Staff ID and PIN'); return; }
-  if (pin.length !== 6 || isNaN(parseInt(pin))) { showToast('PIN must be 6 digits'); return; }
-
-  const btn = document.querySelector('#staff-login-form .btn-primary');
-  if (btn) { btn.textContent = 'Verifying...'; btn.disabled = true; }
-
-  try {
-    // Query Firestore for this staff ID across all schools
-    const snap = await db.collectionGroup('staffAccounts')
-      .where('staffId', '==', staffId)
-      .where('active', '==', true)
-      .limit(1).get();
-
-    if (snap.empty) {
-      showToast('Staff ID not found or access has been revoked');
-      if (btn) { btn.textContent = 'Sign in as staff →'; btn.disabled = false; }
-      return;
-    }
-
-    const staffDoc = snap.docs[0];
-    const staffData = staffDoc.data();
-    const schoolId = staffData.schoolId;
-
-    // Verify PIN against current term PIN for that school
-    const pinsDoc = await db.collection('schools').doc(schoolId)
-      .collection('settings').doc('termPINs').get();
-
-    if (!pinsDoc.exists) {
-      showToast('No term PIN set for this school. Contact your principal.');
-      if (btn) { btn.textContent = 'Sign in as staff →'; btn.disabled = false; }
-      return;
-    }
-
-    const pins = pinsDoc.data();
-    // Check all terms for matching PIN
-    const validTerms = ['first','second','third'].filter(t => pins[t]?.pin === pin);
-
-    if (validTerms.length === 0) {
-      showToast('Incorrect PIN. Ask your principal for the current term PIN.');
-      if (btn) { btn.textContent = 'Sign in as staff →'; btn.disabled = false; }
-      return;
-    }
-
-    // PIN valid! Load school data and launch staff dashboard
-    const schoolSnap = await db.collection('schools').doc(schoolId).get();
-    const schoolSettings = schoolSnap.exists ? schoolSnap.data() : {};
-
-    // Load students for teacher's class
-    const studentsSnap = await db.collection('schools').doc(schoolId)
-      .collection('students').get();
-
-    // Set up minimal session for staff (no Firebase Auth needed)
-    currentProfile = {
-      name: staffData.name,
-      role: staffData.role,
-      schoolId: schoolId,
-      classAssigned: staffData.classAssigned,
-      staffId: staffData.staffId,
-      isStaffLogin: true
-    };
-    schoolData.settings = schoolSettings;
-    schoolData.students = {};
-    studentsSnap.forEach(d => schoolData.students[d.id] = d.data());
-
-    const ls = document.getElementById('loading-screen');
-    if (ls) ls.style.display = 'none';
-
-    showMainApp();
-
-    // Auto-route to teacher's class if teacher role
-    if (staffData.role === 'teacher' && staffData.classAssigned) {
-      setTimeout(() => {
-        // Find the class level from arm name
-        const arm = staffData.classAssigned;
-        const level = arm.replace(/[ABC]$/,'').trim();
-        _currentClassLevel = level;
-        _currentClassArm = arm;
-        openClassDetail(level, arm);
-        showToast('Welcome, ' + staffData.name + ' — ' + arm);
-      }, 300);
-    } else {
-      showToast('Welcome, ' + staffData.name);
-    }
-
-    if (btn) { btn.textContent = 'Sign in as staff →'; btn.disabled = false; }
-
-  } catch(e) {
-    showToast('Error: ' + e.message);
-    if (btn) { btn.textContent = 'Sign in as staff →'; btn.disabled = false; }
-  }
-}
-
-// Override signOutUser to handle staff sessions
-const _originalSignOut = signOutUser;
-function signOutUser() {
-  if (currentProfile?.isStaffLogin) {
-    currentUser = null; currentProfile = null;
-    schoolData = { students:{}, teachers:{}, attendance:{}, fees:[], expenses:[], settings:{} };
-    document.getElementById('main-app').style.display = 'none';
-    showAuth('login');
-    setLoginType('staff');
-    return;
-  }
-  _originalSignOut();
-}
-
-
 // ══ STAFF LOGIN SYSTEM ══
 
 let _loginType = 'admin';
@@ -2806,11 +3773,19 @@ function setLoginType(type) {
   _loginType = type;
   document.getElementById('ltype-admin').classList.toggle('active', type === 'admin');
   document.getElementById('ltype-staff').classList.toggle('active', type === 'staff');
+  document.getElementById('ltype-student').classList.toggle('active', type === 'student');
   document.getElementById('admin-login-form').style.display = type === 'admin' ? 'block' : 'none';
   document.getElementById('staff-login-form').style.display = type === 'staff' ? 'block' : 'none';
+  document.getElementById('student-login-form').style.display = type === 'student' ? 'block' : 'none';
 }
 
 // ── STAFF LOGIN ──
+// Staff ID + PIN are verified server-side (netlify/functions/staff-auth.js) using
+// the Firebase Admin SDK, which returns a real Firebase Auth custom token carrying
+// {role, schoolId, department, classAssigned} as custom claims. Signing in with that
+// token means request.auth is no longer null for staff — Firestore security rules
+// can now check request.auth.token.role/.schoolId/.department, matching how
+// Principal/LGA/State accounts already work via email+password.
 async function loginStaff() {
   const staffId = (document.getElementById('staff-id-input').value || '').trim().toUpperCase();
   const pin = (document.getElementById('staff-pin-input').value || '').trim();
@@ -2820,68 +3795,33 @@ async function loginStaff() {
   if (btn) { btn.textContent = 'Signing in...'; btn.disabled = true; }
 
   try {
-    // Look up staff account by Staff ID across all schools
-    const snap = await db.collection('staffAccounts')
-      .where('staffId', '==', staffId)
-      .where('active', '==', true)
-      .limit(1).get();
+    const res = await withTimeout(
+      fetch('/.netlify/functions/staff-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ staffId, pin })
+      }),
+      15000, 'Sign in'
+    );
+    const data = await res.json();
 
-    if (snap.empty) {
-      showToast('Staff ID not found. Check with your principal.');
+    if (!res.ok) {
+      showToast(data.error || 'Sign in failed. Check your Staff ID and PIN.');
       if (btn) { btn.textContent = 'Sign in →'; btn.disabled = false; }
       return;
     }
 
-    const staffDoc = snap.docs[0];
-    const staffData = staffDoc.data();
-    const schoolId = staffData.schoolId;
+    await auth.signInWithCustomToken(data.customToken);
 
-    // Get the school's current PIN
-    const pinSnap = await db.collection('schools').doc(schoolId)
-      .collection('settings').doc('schoolPin').get();
+    currentProfile = { ...data.profile };
 
-    if (!pinSnap.exists || !pinSnap.data().pin) {
-      showToast('No PIN set for this school. Ask your principal to generate one.');
-      if (btn) { btn.textContent = 'Sign in →'; btn.disabled = false; }
-      return;
-    }
-
-    const pinData = pinSnap.data();
-
-    // Check PIN
-    if (pinData.pin !== pin) {
-      showToast('Incorrect PIN. Check with your principal.');
-      if (btn) { btn.textContent = 'Sign in →'; btn.disabled = false; }
-      return;
-    }
-
-    // Check PIN not revoked
-    if (pinData.revoked) {
-      showToast('This PIN has been revoked. Ask your principal for the new PIN.');
-      if (btn) { btn.textContent = 'Sign in →'; btn.disabled = false; }
-      return;
-    }
-
-    // Success — load school data and show teacher dashboard
-    currentProfile = {
-      name: staffData.name,
-      role: staffData.role,
-      schoolId: schoolId,
-      classAssigned: staffData.classAssigned,
-      staffId: staffId,
-      isStaffLogin: true
-    };
-
-    const schoolSnap = await db.collection('schools').doc(schoolId).get();
+    const schoolSnap = await db.collection('schools').doc(currentProfile.schoolId).get();
     if (schoolSnap.exists) schoolData.settings = schoolSnap.data();
 
     await loadSchoolData();
     await loadClassArms();
-
-    // Update login timestamp
-    db.collection('staffAccounts').doc(staffDoc.id).update({
-      lastLogin: new Date().toISOString()
-    }).catch(() => {});
+    _activeTerm = data.activeTerm;
+    safeStorage.setItem('st_active_term', data.activeTerm);
 
     showStaffApp();
 
@@ -2901,7 +3841,6 @@ function showStaffApp() {
   const role = currentProfile?.role || 'teacher';
   const cls = currentProfile?.classAssigned || '';
 
-  // Update sidebar
   document.getElementById('snav-school-name').textContent = schoolData.settings?.name || 'My School';
   document.getElementById('snav-school-meta').textContent = role + (cls ? ' · ' + cls : '');
   const av = document.getElementById('topbar-avatar');
@@ -2913,10 +3852,10 @@ function showStaffApp() {
   const sn = document.getElementById('topbar-school-name');
   if (sn) sn.textContent = schoolData.settings?.name || 'My School';
 
-  // Route based on role
+  applyRoleNav(role);
+
   if (role === 'teacher' || role === 'subject-teacher') {
     if (cls) {
-      // Go straight to their class
       _currentClassLevel = cls.replace(/[ABC]$/, '').trim();
       _currentClassArm = cls;
       switchScreen('class-detail', null);
@@ -2938,40 +3877,110 @@ function showStaffApp() {
   }
 }
 
-// ── SCHOOL PIN MANAGEMENT ──
+// ── PER-TERM PIN MANAGEMENT ──
 async function renderStaffMgmt() {
   if (!currentProfile?.schoolId) return;
+  const lbl = document.getElementById('staffmgmt-session-label');
+  if (lbl) lbl.textContent = _activeSession;
   try {
-    // Load school PIN
-    const pinSnap = await db.collection('schools').doc(currentProfile.schoolId)
-      .collection('settings').doc('schoolPin').get();
-
-    const pinDisplay = document.getElementById('school-pin-display');
-    const pinMeta = document.getElementById('school-pin-meta');
-
-    if (pinSnap.exists && pinSnap.data().pin && !pinSnap.data().revoked) {
-      if (pinDisplay) pinDisplay.textContent = pinSnap.data().pin;
-      const created = pinSnap.data().createdAt ? new Date(pinSnap.data().createdAt).toLocaleDateString('en-NG') : '';
-      const term = {first:'First Term', second:'Second Term', third:'Third Term'}[pinSnap.data().term] || '';
-      if (pinMeta) pinMeta.textContent = `Generated ${created} · ${term}`;
-    } else {
-      if (pinDisplay) pinDisplay.textContent = '——————';
-      if (pinMeta) pinMeta.textContent = pinSnap.exists && pinSnap.data().revoked ? 'PIN has been revoked' : 'No PIN generated yet';
-    }
-
-    // Load staff accounts
+    const pinsSnap = await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('settings').doc('termPins').get();
+    schoolData.termPins = pinsSnap.exists ? pinsSnap.data() : {};
+    renderTermPINPanel();
     await loadAndRenderStaffAccounts();
+    renderStaffToLink();
   } catch(e) { showToast('Error loading staff data: ' + e.message); }
+}
+
+function renderTermPINPanel() {
+  const grid = document.getElementById('term-pin-grid');
+  if (!grid) return;
+  const pins = schoolData.termPins || {};
+  const termLabels = { first: 'First Term', second: 'Second Term', third: 'Third Term' };
+
+  grid.innerHTML = ['first','second','third'].map(term => {
+    const data = pins[term];
+    const hasPin = data && data.pin && !data.revoked;
+    const created = data?.createdAt ? new Date(data.createdAt).toLocaleDateString('en-NG', {day:'numeric',month:'short',year:'numeric'}) : '';
+    return `<div style="background:var(--sur2);border:1.5px solid ${term===_activeTerm?'var(--navy-light)':'var(--bor)'};border-radius:var(--rs);padding:14px;text-align:center;position:relative;">
+      ${term===_activeTerm?'<span style="position:absolute;top:-9px;right:10px;background:var(--navy);color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;">ACTIVE TERM</span>':''}
+      <div style="font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">${termLabels[term]}</div>
+      <div style="font-family:monospace;font-size:22px;font-weight:800;letter-spacing:.12em;color:${hasPin?'var(--navy)':'var(--tx3)'};margin-bottom:6px;">
+        ${hasPin ? data.pin : '——————'}
+      </div>
+      <div style="font-size:10px;color:var(--tx3);margin-bottom:10px;">
+        ${data?.revoked ? 'Revoked' : (hasPin ? 'Set ' + created : 'No PIN generated yet')}
+      </div>
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn-sm btn-outline" style="font-size:10px;padding:5px 10px;" onclick="generateTermPIN('${term}')">${hasPin ? 'Regenerate' : 'Generate'}</button>
+        ${hasPin ? `<button class="btn-sm btn-danger" style="font-size:10px;padding:5px 10px;" onclick="revokeTermPIN('${term}')">Revoke</button>` : ''}
+        ${hasPin ? `<button class="btn-sm btn-green" style="color:#fff;font-size:10px;padding:5px 10px;" onclick="shareTermPIN('${term}')">📱 Share</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function generateTermPIN(term) {
+  const termLabel = {first:'First Term',second:'Second Term',third:'Third Term'}[term];
+  if (!confirm(`Generate a new ${termLabel} PIN? Any old ${termLabel} PIN will stop working immediately.`)) return;
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let pin = '';
+  for (let i = 0; i < 6; i++) pin += chars[Math.floor(Math.random() * chars.length)];
+
+  try {
+    const update = {};
+    update[term] = { pin, createdAt: new Date().toISOString(), createdBy: currentProfile.name, revoked: false };
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('settings').doc('termPins').set(update, { merge: true });
+    if (!schoolData.termPins) schoolData.termPins = {};
+    schoolData.termPins[term] = update[term];
+    renderTermPINPanel();
+    showToast(termLabel + ' PIN generated: ' + pin);
+    setTimeout(() => { if (confirm('Share this PIN with your staff via WhatsApp now?')) shareTermPIN(term); }, 400);
+  } catch(e) { showToast('Error: ' + e.message); }
+}
+
+async function revokeTermPIN(term) {
+  const termLabel = {first:'First Term',second:'Second Term',third:'Third Term'}[term];
+  if (!confirm(`Revoke the ${termLabel} PIN? Staff using this term will lose access immediately.`)) return;
+  try {
+    const update = {};
+    update[term + '.revoked'] = true;
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('settings').doc('termPins').update(update);
+    if (schoolData.termPins?.[term]) schoolData.termPins[term].revoked = true;
+    renderTermPINPanel();
+    showToast(termLabel + ' PIN revoked.');
+  } catch(e) { showToast('Error: ' + e.message); }
+}
+
+function shareTermPIN(term) {
+  const data = schoolData.termPins?.[term];
+  if (!data?.pin) { showToast('Generate a PIN first'); return; }
+  const termLabel = {first:'First Term',second:'Second Term',third:'Third Term'}[term];
+  const school = schoolData.settings?.name || 'our school';
+  const msg = `*SchoolTrack Staff Login — ${school}*\n\n` +
+    `Dear Staff,\n\n` +
+    `Your SchoolTrack login PIN for *${termLabel}*:\n\n` +
+    `🔑 *PIN:* ${data.pin}\n` +
+    `🆔 *Staff ID:* (individual — check your ID card)\n\n` +
+    `To sign in:\n` +
+    `1. Open schooltrackng.netlify.app\n` +
+    `2. Tap "Teacher / Staff"\n` +
+    `3. Enter your Staff ID and this PIN\n\n` +
+    `⚠️ Do not share this PIN outside of school staff.`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
 
 async function loadAndRenderStaffAccounts() {
   if (!currentProfile?.schoolId) return;
   try {
-    const snap = await db.collection('staffAccounts')
-      .where('schoolId', '==', currentProfile.schoolId).get();
+    const snap = await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('staffAccounts').get();
 
     const accounts = [];
     snap.forEach(d => accounts.push({ id: d.id, ...d.data() }));
+    schoolData.staffAccounts = accounts;
 
     const badge = document.getElementById('staff-count-badge');
     if (badge) badge.textContent = accounts.length + ' account' + (accounts.length !== 1 ? 's' : '');
@@ -2984,13 +3993,13 @@ async function loadAndRenderStaffAccounts() {
       return;
     }
 
-    const roleLabel = { teacher: 'Class Teacher', 'subject-teacher': 'Subject Teacher', bursar: 'Bursar', admin: 'Admin Staff', 'vice-principal': 'Vice Principal' };
+    const roleLabel = { teacher: 'Class Teacher', 'subject-teacher': 'Subject Teacher', bursar: 'Bursar', admin: 'Admin Staff', 'vp-academics': 'VP (Academics)', 'vp-admin': 'VP (Administration)', secretary: 'Secretary', 'exam-board': 'Exam Board', hod: 'HOD', 'year-tutor': 'Year Tutor' };
     el.innerHTML = `<table class="data-table">
       <thead><tr><th>Name</th><th>Staff ID</th><th>Role</th><th>Class</th><th>Last login</th><th>Status</th><th>Action</th></tr></thead>
       <tbody>
         ${accounts.map(a => `<tr>
           <td><div style="font-weight:700;">${a.name}</div><div style="font-size:11px;color:var(--tx3);">${a.phone||''}</div></td>
-          <td><span class="staff-id-badge">${a.staffId}</span></td>
+          <td><span class="staff-id-badge">${a.id}</span></td>
           <td style="font-size:12px;">${roleLabel[a.role]||a.role}</td>
           <td style="font-size:12px;">${a.classAssigned||'—'}</td>
           <td style="font-size:11px;color:var(--tx3);">${a.lastLogin ? new Date(a.lastLogin).toLocaleDateString('en-NG') : 'Never'}</td>
@@ -3000,7 +4009,7 @@ async function loadAndRenderStaffAccounts() {
               ${a.active
                 ? `<button class="btn-sm btn-danger" style="font-size:11px;" onclick="revokeStaffAccount('${a.id}','${a.name}')">Revoke</button>`
                 : `<button class="btn-sm btn-green" style="color:#fff;font-size:11px;" onclick="reinstateStaff('${a.id}')">Reinstate</button>`}
-              <button class="btn-sm btn-outline" style="font-size:11px;" onclick="shareStaffId('${a.staffId}','${a.name}')">📱 Share</button>
+              <button class="btn-sm btn-outline" style="font-size:11px;" onclick="shareStaffId('${a.id}','${a.name}')">📱 Share</button>
             </div>
           </td>
         </tr>`).join('')}
@@ -3009,102 +4018,21 @@ async function loadAndRenderStaffAccounts() {
   } catch(e) { showToast('Error: ' + e.message); }
 }
 
-async function generateSchoolPIN() {
-  if (!confirm('Generate a new term PIN? Share it with all staff via WhatsApp after generating.')) return;
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let pin = '';
-  for (let i = 0; i < 6; i++) pin += chars[Math.floor(Math.random() * chars.length)];
-
-  try {
-    await db.collection('schools').doc(currentProfile.schoolId)
-      .collection('settings').doc('schoolPin').set({
-        pin,
-        term: _activeTerm,
-        createdAt: new Date().toISOString(),
-        createdBy: currentProfile.name,
-        revoked: false
-      });
-    document.getElementById('school-pin-display').textContent = pin;
-    document.getElementById('school-pin-meta').textContent = 'Generated now · ' + {first:'First Term',second:'Second Term',third:'Third Term'}[_activeTerm];
-    showToast('PIN generated: ' + pin);
-
-    // Offer WhatsApp share
-    setTimeout(() => {
-      if (confirm('Share this PIN with your staff via WhatsApp now?')) shareSchoolPIN();
-    }, 500);
-  } catch(e) { showToast('Error: ' + e.message); }
-}
-
-async function revokeSchoolPIN() {
-  if (!confirm('Revoke this PIN? All staff will immediately lose access until a new PIN is generated.')) return;
-  try {
-    await db.collection('schools').doc(currentProfile.schoolId)
-      .collection('settings').doc('schoolPin').update({ revoked: true });
-    document.getElementById('school-pin-display').textContent = '——————';
-    document.getElementById('school-pin-meta').textContent = 'PIN revoked — generate a new one';
-    showToast('PIN revoked. All staff access suspended.');
-  } catch(e) { showToast('Error: ' + e.message); }
-}
-
-function shareSchoolPIN() {
-  const pin = document.getElementById('school-pin-display').textContent;
-  if (pin === '——————') { showToast('Generate a PIN first'); return; }
-  const school = schoolData.settings?.name || 'our school';
-  const term = {first:'First Term',second:'Second Term',third:'Third Term'}[_activeTerm] || 'this term';
-  const msg = `*SchoolTrack Staff Login — ${school}*
-
-` +
-    `Dear Staff,
-
-` +
-    `Your SchoolTrack login details for ${term}:
-
-` +
-    `🔑 *Term PIN:* ${pin}
-` +
-    `🆔 *Staff ID:* (individual — check your ID card)
-
-` +
-    `To sign in:
-` +
-    `1. Open schooltrackng.netlify.app
-` +
-    `2. Tap "Teacher / Staff"
-` +
-    `3. Enter your Staff ID and this PIN
-
-` +
-    `⚠️ Do not share this PIN outside of school staff.`;
-  const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
-  window.open(url, '_blank');
-}
-
 function shareStaffId(staffId, name) {
-  const pin = document.getElementById('school-pin-display').textContent;
+  const data = schoolData.termPins?.[_activeTerm];
+  const pin = data?.pin && !data.revoked ? data.pin : null;
   const school = schoolData.settings?.name || 'our school';
-  const msg = `*SchoolTrack Login — ${school}*
-
-` +
-    `Dear ${name},
-
-` +
-    `Your SchoolTrack login details:
-
-` +
-    `🆔 *Staff ID:* ${staffId}
-` +
-    `🔑 *PIN:* ${pin !== '——————' ? pin : 'Ask principal for current PIN'}
-
-` +
-    `To sign in:
-` +
-    `1. Open schooltrackng.netlify.app
-` +
-    `2. Tap "Teacher / Staff"
-` +
+  const termLabel = {first:'First Term',second:'Second Term',third:'Third Term'}[_activeTerm];
+  const msg = `*SchoolTrack Login — ${school}*\n\n` +
+    `Dear ${name},\n\n` +
+    `Your SchoolTrack login details for ${termLabel}:\n\n` +
+    `🆔 *Staff ID:* ${staffId}\n` +
+    `🔑 *PIN:* ${pin || 'Ask principal for the current term PIN'}\n\n` +
+    `To sign in:\n` +
+    `1. Open schooltrackng.netlify.app\n` +
+    `2. Tap "Teacher / Staff"\n` +
     `3. Enter your Staff ID and PIN`;
-  const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
-  window.open(url, '_blank');
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
 
 // ── CREATE STAFF ACCOUNT ──
@@ -3112,27 +4040,26 @@ async function createStaffAccount() {
   const name = document.getElementById('cs-name').value.trim();
   const phone = document.getElementById('cs-phone').value.trim();
   const role = document.getElementById('cs-role').value;
+  const department = document.getElementById('cs-department')?.value || null;
   const cls = document.getElementById('cs-class').value;
   const subjects = document.getElementById('cs-subjects').value.trim();
+  const linkedTeacherId = document.getElementById('cs-linked-teacher-id')?.value || null;
 
   if (!name) { showToast('Enter staff name'); return; }
 
-  // Generate Staff ID: school-code + role-code + number
   const schoolCode = (schoolData.settings?.name || 'SCH').replace(/[^A-Z]/gi, '').toUpperCase().slice(0, 3);
-  const roleCodes = { teacher: 'TCH', 'subject-teacher': 'SUB', bursar: 'BUR', admin: 'ADM', 'vice-principal': 'VPR' };
+  const roleCodes = { teacher: 'TCH', 'subject-teacher': 'SUB', bursar: 'BUR', admin: 'ADM', 'vp-academics': 'VPA', 'vp-admin': 'VPD', secretary: 'SEC', 'exam-board': 'EXB', hod: 'HOD', 'year-tutor': 'YRT' };
   const roleCode = roleCodes[role] || 'STF';
 
-  // Get next number
-  const snap = await db.collection('staffAccounts')
-    .where('schoolId', '==', currentProfile.schoolId).get();
+  const snap = await db.collection('schools').doc(currentProfile.schoolId)
+    .collection('staffAccounts').get();
   const num = String(snap.size + 1).padStart(4, '0');
   const staffId = `${schoolCode}-${roleCode}-${num}`;
 
   const account = {
-    staffId,
-    name,
-    phone,
-    role,
+    name, phone, role,
+    department: role === 'hod' ? department : null,
+    linkedTeacherId: linkedTeacherId || null,
     classAssigned: cls,
     subjects,
     schoolId: currentProfile.schoolId,
@@ -3143,24 +4070,26 @@ async function createStaffAccount() {
   };
 
   try {
-    await db.collection('staffAccounts').add(account);
+    // Write the staff account under the school (this is what Firestore rules protect)
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('staffAccounts').doc(staffId).set(account);
 
-    // Show preview
+    // Write a lightweight lookup index so login can find the school by Staff ID alone
+    await db.collection('staffIdIndex').doc(staffId).set({ schoolId: currentProfile.schoolId });
+
     document.getElementById('cs-preview').style.display = 'block';
     document.getElementById('cs-preview-id').textContent = staffId;
     document.getElementById('cs-preview-class').textContent = cls || 'Not assigned';
 
     showToast('Staff ID created: ' + staffId);
+    setTimeout(() => { if (confirm(`Share ${name}'s login details via WhatsApp?`)) shareStaffId(staffId, name); }, 400);
 
-    // Offer WhatsApp share
-    setTimeout(() => {
-      if (confirm(`Share ${name}\'s login details via WhatsApp?`)) shareStaffId(staffId, name);
-    }, 400);
-
-    // Reset form
     ['cs-name','cs-phone','cs-subjects'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('cs-role').value = 'teacher';
     document.getElementById('cs-class').value = '';
+    if (document.getElementById('cs-department')) document.getElementById('cs-department').value = '';
+    if (document.getElementById('cs-linked-teacher-id')) document.getElementById('cs-linked-teacher-id').value = '';
+    toggleDeptField();
 
     closeModal('create-staff-modal');
     renderStaffMgmt();
@@ -3168,85 +4097,103 @@ async function createStaffAccount() {
   } catch(e) { showToast('Error: ' + e.message); }
 }
 
-async function revokeStaffAccount(docId, name) {
-  if (!confirm(`Revoke ${name}\'s access? They will not be able to sign in until reinstated.`)) return;
+async function revokeStaffAccount(staffId, name) {
+  if (!confirm(`Revoke ${name}'s access? They will not be able to sign in until reinstated.`)) return;
   try {
-    await db.collection('staffAccounts').doc(docId).update({ active: false, revokedAt: new Date().toISOString() });
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('staffAccounts').doc(staffId).update({ active: false, revokedAt: new Date().toISOString() });
     showToast(name + ' access revoked');
     loadAndRenderStaffAccounts();
   } catch(e) { showToast('Error: ' + e.message); }
 }
 
-async function reinstateStaff(docId) {
+async function reinstateStaff(staffId) {
   try {
-    await db.collection('staffAccounts').doc(docId).update({ active: true, revokedAt: null });
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('staffAccounts').doc(staffId).update({ active: true, revokedAt: null });
     showToast('Staff access reinstated');
     loadAndRenderStaffAccounts();
   } catch(e) { showToast('Error: ' + e.message); }
 }
 
-boot();
-</script>
+// ══ STAFF ATTENDANCE ══
+let _staffAttState = {};
 
-<!-- Create Staff Login Modal -->
-<div class="modal-overlay" id="create-staff-modal">
-  <div class="modal">
-    <div class="modal-header">
-      <span class="modal-title">Create Staff Login</span>
-      <button class="modal-close" onclick="closeModal('create-staff-modal')">×</button>
-    </div>
-    <div class="modal-body">
-      <div style="background:var(--navy-pale);border:1px solid rgba(37,99,168,.15);border-radius:var(--rs);padding:12px 14px;margin-bottom:18px;font-size:12px;color:var(--navy-mid);line-height:1.6;">
-        This creates a <strong>Staff ID</strong> for a teacher or staff member. They will use this ID + the school's term PIN to sign in. The account is linked to their assigned class automatically.
+async function renderStaffAttendance() {
+  if (!currentProfile?.schoolId) return;
+  try {
+    if (!schoolData.staffAccounts) await loadAndRenderStaffAccounts();
+    const todaySnap = await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('staffAttendance').doc(todayKey()).get();
+    schoolData.staffAttendanceToday = todaySnap.exists ? todaySnap.data() : {};
+  } catch(e) { schoolData.staffAttendanceToday = {}; }
+
+  const staff = schoolData.staffAccounts || [];
+  staff.forEach(s => { if (!_staffAttState[s.id]) _staffAttState[s.id] = schoolData.staffAttendanceToday[s.id] || null; });
+  updateStaffAttSummary(staff);
+
+  const grid = document.getElementById('satt-grid');
+  if (!grid) return;
+  if (!staff.length) { grid.innerHTML = '<div class="empty-state"><div class="empty-icon">👩‍🏫</div><div class="empty-title">No staff accounts yet</div><div class="empty-sub">Create staff logins first, then track their daily attendance here.</div></div>'; return; }
+
+  grid.innerHTML = staff.map(s => {
+    const st = _staffAttState[s.id];
+    return `<div class="att-card ${st==='present'?'mp':st==='absent'?'ma':st==='late'?'ml':''}" id="satt-${s.id}">
+      <div class="avatar sm">${initials(s.name.split(' ')[0],s.name.split(' ')[1]||'')}</div>
+      <div style="flex:1;min-width:0;"><div class="att-name">${s.name}</div><div class="att-cls">${s.id} · ${s.classAssigned||s.role}</div></div>
+      <div class="att-btns">
+        <button class="att-btn ${st==='present'?'p':''}" onclick="setStaffAtt('${s.id}','present')" title="Present">✓</button>
+        <button class="att-btn ${st==='late'?'l':''}" onclick="setStaffAtt('${s.id}','late')" title="Late">⏰</button>
+        <button class="att-btn ${st==='absent'?'a':''}" onclick="setStaffAtt('${s.id}','absent')" title="Absent">✗</button>
       </div>
-      <div class="field"><label>Full name *</label><input type="text" id="cs-name" placeholder="e.g. Mrs. Grace Ekong"></div>
-      <div class="field-row">
-        <div class="field"><label>Phone number</label><input type="tel" id="cs-phone" placeholder="08012345678"></div>
-        <div class="field"><label>Role *</label>
-          <select id="cs-role">
-            <option value="teacher">Class Teacher</option>
-            <option value="subject-teacher">Subject Teacher</option>
-            <option value="bursar">Bursar</option>
-            <option value="admin">Admin Staff</option>
-            <option value="vice-principal">Vice Principal</option>
-          </select>
-        </div>
-      </div>
-      <div class="field"><label>Class assigned (for teachers)</label>
-        <select id="cs-class">
-          <option value="">— Select class —</option>
-          <option>Primary 1</option><option>Primary 2</option><option>Primary 3</option>
-          <option>Primary 4</option><option>Primary 5</option><option>Primary 6</option>
-          <option>JSS 1</option><option>JSS 2</option><option>JSS 3</option>
-          <option>SSS 1</option><option>SSS 2</option><option>SSS 3</option>
-        </select>
-      </div>
-      <div class="field"><label>Subjects taught (optional)</label>
-        <input type="text" id="cs-subjects" placeholder="e.g. Mathematics, Basic Science">
-      </div>
-      <div id="cs-preview" style="display:none;margin-top:16px;background:var(--sur2);border-radius:var(--r);padding:16px;">
-        <div style="font-size:12px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Staff credentials — share with teacher</div>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size:12px;color:var(--tx3);">Staff ID</span>
-            <span class="staff-id-badge" id="cs-preview-id">—</span>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size:12px;color:var(--tx3);">Uses school PIN</span>
-            <span style="font-size:12px;color:var(--tx2);">Generated by principal each term</span>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size:12px;color:var(--tx3);">Signs into</span>
-            <span style="font-size:12px;font-weight:600;color:var(--tx);" id="cs-preview-class">—</span>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-sm btn-outline" onclick="closeModal('create-staff-modal')">Cancel</button>
-      <button class="btn-sm btn-navy" style="color:#fff;" onclick="createStaffAccount()">Create Staff ID</button>
-    </div>
-  </div>
-</div>
+    </div>`;
+  }).join('');
+}
+
+function setStaffAtt(staffId, status) {
+  _staffAttState[staffId] = _staffAttState[staffId] === status ? null : status;
+  const card = document.getElementById('satt-' + staffId);
+  if (card) {
+    card.className = 'att-card' + (_staffAttState[staffId] ? (_staffAttState[staffId]==='present'?' mp':_staffAttState[staffId]==='absent'?' ma':' ml') : '');
+    const b = card.querySelectorAll('.att-btn');
+    b[0].className = 'att-btn' + (_staffAttState[staffId]==='present'?' p':'');
+    b[1].className = 'att-btn' + (_staffAttState[staffId]==='late'?' l':'');
+    b[2].className = 'att-btn' + (_staffAttState[staffId]==='absent'?' a':'');
+  }
+  updateStaffAttSummary(schoolData.staffAccounts || []);
+}
+
+function updateStaffAttSummary(staff) {
+  document.getElementById('satt-total').textContent = staff.length;
+  document.getElementById('satt-present-count').textContent = staff.filter(s=>_staffAttState[s.id]==='present').length;
+  document.getElementById('satt-absent-count').textContent = staff.filter(s=>_staffAttState[s.id]==='absent').length;
+  document.getElementById('satt-late-count').textContent = staff.filter(s=>_staffAttState[s.id]==='late').length;
+}
+
+function markAllStaffPresent() {
+  (schoolData.staffAccounts || []).forEach(s => _staffAttState[s.id] = 'present');
+  renderStaffAttendance();
+  showToast('All staff marked present');
+}
+
+async function saveStaffAttendance() {
+  if (!currentProfile?.schoolId) return;
+  try {
+    await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('staffAttendance').doc(todayKey()).set(_staffAttState, { merge: true });
+    schoolData.staffAttendanceToday = { ...schoolData.staffAttendanceToday, ..._staffAttState };
+    showToast('Staff attendance saved ✓');
+  } catch(e) { showToast('Error: ' + e.message); }
+}
+
+
+try { boot(); } catch(e) {
+  const ls = document.getElementById('loading-screen');
+  if (ls) {
+    ls.innerHTML = '<div style="background:#fff;color:#dc2626;padding:24px;border-radius:12px;max-width:90%;font-family:monospace;font-size:13px;text-align:left;white-space:pre-wrap;"><strong style="display:block;margin-bottom:10px;">⚠️ Boot failed</strong>' + e.message + '</div>';
+    ls.style.display = 'flex';
+  }
+}
+</script>
 </body>
 </html>

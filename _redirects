@@ -1,0 +1,4 @@
+# No redirect rules needed — index.html now exists at the site root and Netlify
+# serves it automatically for "/". The old rule that force-rewrote "/" to
+# /schooltrack.html has been removed since it would conflict with index.html
+# being found naturally by Netlify's static file server.

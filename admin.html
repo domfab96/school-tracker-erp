@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SchoolTrack — Platform Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{background:var(--bg);}
+  .admin-shell{max-width:1200px;margin:0 auto;padding:24px 16px 60px;}
+  .admin-topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 0;margin-bottom:20px;border-bottom:1px solid var(--bor);}
+  .admin-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;color:var(--navy);}
+  .admin-auth-wrap{max-width:420px;margin:60px auto;}
+  .admin-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+  .admin-summary-card{background:var(--sur);border:1px solid var(--bor);border-radius:var(--r);padding:16px;}
+  .admin-summary-num{font-size:24px;font-weight:800;color:var(--navy);}
+  .admin-summary-lbl{font-size:12px;color:var(--tx3);margin-top:4px;}
+  .status-pill{font-weight:700;font-size:11px;padding:3px 10px;border-radius:20px;display:inline-block;}
+</style>
+</head>
+<body>
+
+<div id="admin-loading" style="position:fixed;inset:0;background:#0f2d4a;display:flex;align-items:center;justify-content:center;z-index:9999;">
+  <div style="color:#fff;font-size:14px;">Loading...</div>
+</div>
+
+<div class="admin-shell" id="admin-shell" style="display:none;">
+
+  <!-- LOGIN / REGISTER -->
+  <div id="admin-auth-screen" style="display:none;">
+    <div class="admin-auth-wrap">
+      <div style="text-align:center;margin-bottom:24px;">
+        <div style="font-size:22px;font-weight:800;color:var(--navy);">🏫 SchoolTrack</div>
+        <div style="font-size:13px;color:var(--tx3);margin-top:4px;">Platform Admin</div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div id="admin-login-form">
+            <div class="field"><label>Email</label><input type="email" id="admin-login-email" placeholder="you@example.com"></div>
+            <div class="field"><label>Password</label><input type="password" id="admin-login-pass" placeholder="••••••••"></div>
+            <button class="btn-primary" style="width:100%;" onclick="adminLogin()">Sign in</button>
+            <div id="admin-register-link" style="text-align:center;margin-top:14px;font-size:12px;color:var(--tx3);display:none;">
+              First time here? <a onclick="showAdminRegister()" style="color:var(--navy-light);cursor:pointer;font-weight:600;">Create the admin account</a>
+            </div>
+          </div>
+          <div id="admin-register-form" style="display:none;">
+            <div style="font-size:13px;color:var(--tx2);background:var(--navy-pale);border-radius:var(--rs);padding:10px 12px;margin-bottom:14px;">This creates the Super Admin account. Once created, this registration form closes itself — you can reopen it later from Settings to add a teammate.</div>
+            <div class="field"><label>Name</label><input type="text" id="admin-reg-name" placeholder="Your name"></div>
+            <div class="field"><label>Email</label><input type="email" id="admin-reg-email" placeholder="you@example.com"></div>
+            <div class="field"><label>Password</label><input type="password" id="admin-reg-pass" placeholder="At least 6 characters"></div>
+            <button class="btn-primary" style="width:100%;" onclick="adminRegister()">Create admin account</button>
+            <div style="text-align:center;margin-top:14px;"><a onclick="showAdminLogin()" style="color:var(--navy-light);cursor:pointer;font-size:12px;">← Back to sign in</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="admin-dashboard-screen" style="display:none;">
+    <div class="admin-topbar">
+      <div class="admin-brand">🏫 SchoolTrack <span style="font-weight:500;color:var(--tx3);font-size:13px;">· Platform Admin</span></div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span id="admin-user-name" style="font-size:13px;color:var(--tx2);"></span>
+        <button class="btn-sm btn-outline" onclick="adminSignOut()">Sign out</button>
+      </div>
+    </div>
+
+    <div class="admin-summary-grid" id="admin-summary-grid"></div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><span class="card-title">⚙️ Billing settings</span></div>
+      <div class="card-body">
+        <div class="field-row">
+          <div class="field"><label>Monthly subscription amount (₦)</label><input type="number" id="admin-monthly-amount" placeholder="15000"></div>
+          <div class="field" style="display:flex;align-items:flex-end;gap:8px;">
+            <button class="btn-sm btn-navy" style="color:#fff;" onclick="saveBillingAmount()">Save</button>
+            <button class="btn-sm btn-outline" onclick="runBillingCycleNow()" id="admin-run-cycle-btn">Run billing cycle now</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--tx3);">"Run billing cycle now" charges every school whose subscription period has ended, using their saved card. Safe to click any time — schools not yet due are skipped.</div>
+        <div id="admin-cycle-result" style="font-size:12px;margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><span class="card-title">🏫 Registered schools</span></div>
+      <div class="card-body" style="padding:0;overflow-x:auto;">
+        <table class="data-table" id="admin-schools-table">
+          <thead><tr><th>School</th><th>LGA / State</th><th>Signed up</th><th>Students</th><th>Staff</th><th>Last active</th><th>Subscription</th></tr></thead>
+          <tbody id="admin-schools-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">🧾 Recent payments (platform-wide)</span></div>
+      <div class="card-body" id="admin-payments-list"></div>
+    </div>
+  </div>
+
+  <!-- SCHOOL DETAIL -->
+  <div id="admin-school-detail-screen" style="display:none;">
+    <div class="admin-topbar">
+      <div class="admin-brand">🏫 SchoolTrack <span style="font-weight:500;color:var(--tx3);font-size:13px;">· Platform Admin</span></div>
+      <button class="btn-sm btn-outline" onclick="showAdminDashboard()">← Back to all schools</button>
+    </div>
+    <div id="admin-school-detail-content"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="js/admin-app.js"></script>
+</body>
+</html>

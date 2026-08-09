@@ -1,0 +1,9 @@
+{
+  "name": "schooltrack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SchoolTrack - Nigeria's Smart School Management System",
+  "dependencies": {
+    "firebase-admin": "^12.1.0"
+  }
+}

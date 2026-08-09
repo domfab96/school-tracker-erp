@@ -8,16 +8,16 @@ Live app: [schooltrackng.netlify.app](https://schooltrackng.netlify.app)
 
 ## What SchoolTrack Does
 
-SchoolTrack digitises everything a Nigerian public school principal currently tracks on paper — student records, fingerprint attendance, class arms, curriculum coverage, school fees, exam results, and staff logins — in one application that works on a single cheap Android tablet.
+SchoolTrack digitises everything a Nigerian public school principal currently tracks on paper — student records, fingerprint attendance, class arms, curriculum coverage, school fees, exam results, staff logins, and SSS subject/department tracking — in one application that works on a single cheap Android tablet.
 
 It was built specifically for the realities of Nigerian public schools: most students have no NIN, many teachers don't have smartphones with authenticator apps, connectivity is unreliable, and principals need something they can train staff on in one sitting — not an enterprise system built for private international schools.
 
 **What makes it different from existing school ERPs:**
 
-- **Fingerprint attendance with no NIN required** — every student is enrolled with their own biometric template, independent of any national ID system. One tap at the gate marks attendance automatically.
+- **Fingerprint attendance with no NIN required** — every student is enrolled with their own biometric template, independent of any national ID system. One tap at the gate marks attendance automatically. (Currently simulated in the UI — see Roadmap.)
 - **Free AI Tutor for every student** — built into the Learning Hub, powered by Claude. A student with no internet data and no extra lesson money can still get a personal explanation of any topic, in simple Nigerian English.
-- **Government-ready hierarchy** — School → LGA → State, designed so a future LGA Education Officer or State Commissioner dashboard can roll up data across every school without rebuilding the data model.
-- **Staff logins controlled top-down** — teachers and principals never self-register. Access flows downward: State → LGA → Principal → Staff, matching how Nigerian public education is actually administered.
+- **Multi-tenant by design** — every school's data is isolated by `schoolId` in Firestore, and any Principal can self-register a new school on signup. A Super Admin layer for the platform owner (subscription/billing oversight across every registered school) is in progress — see Roadmap.
+- **Staff logins controlled top-down** — teachers never self-register. The Principal creates every staff account, assigns their role(s) and class, and sets an individual PIN for them.
 
 ---
 
@@ -25,13 +25,14 @@ It was built specifically for the realities of Nigerian public schools: most stu
 
 | Layer | Technology |
 |---|---|
-| Frontend | Single-file HTML/CSS/JS (no build step, no bundler) |
+| Frontend | Multi-file HTML/CSS/JS (`index.html` + `styles.css` + `js/*.js`), no build step, no bundler |
 | Auth & Database | Firebase Authentication + Firestore |
+| Staff auth | Firebase Auth custom tokens minted by a Netlify serverless function (`netlify/functions/staff-auth.js`), so staff PIN logins get a real `request.auth` session Firestore rules can check |
 | AI Tutor | Anthropic Claude (Haiku) via shared Netlify serverless function |
 | Hosting | Netlify (static hosting) |
 | Fonts | Plus Jakarta Sans (body) + Instrument Serif (headings) |
 
-The entire app — auth, dashboard, every screen, every modal — lives in **one HTML file** (`schooltrack.html`). This is a deliberate choice: it makes deployment trivial (drag the file into Netlify) and means a school with a single Android tablet and a browser can run the full system with zero installation.
+The app was originally a single `schooltrack.html` file; it's since been split into `index.html` (markup) plus `js/*.js` (one file per feature area — students, attendance, classes, subjects, results, teachers, finance, reports, learn, permissions, main, auth, utils) and `styles.css`. `schooltrack.html` still exists in the repo but is legacy/unused — the live app serves from `index.html`.
 
 ---
 
@@ -39,109 +40,128 @@ The entire app — auth, dashboard, every screen, every modal — lives in **one
 
 ```
 SchoolTrack/
-└── schooltrack.html      # The entire application — auth, all screens, all logic
+├── index.html                        # Markup for every screen and modal
+├── styles.css                        # All styling
+├── js/
+│   ├── permissions.js                # Firebase config, role/permission matrix, can()/nav visibility
+│   ├── utils.js                      # Shared helpers (screen switching, sequences, etc.)
+│   ├── auth.js                       # Login/session handling for Principal/LGA/State and Staff
+│   ├── students.js                   # Enrolment wizard, student profile, promotion, transfer/withdraw, CSV import
+│   ├── attendance.js                 # Roll call + fingerprint gate scan
+│   ├── classes.js                    # Class levels/arms, class detail tabs
+│   ├── subjects.js                   # Subject lists, SSS departments, elective/skilled pools, curriculum
+│   ├── results.js                    # Gradebook (CA1/CA2/Exam), Exam Results screen
+│   ├── certificates.js               # Certificate generator
+│   ├── teachers.js                   # Teacher directory, staff account creation/roles/PINs
+│   ├── finance.js                    # Fees and expenses
+│   ├── reports.js                    # School reports + student/parent portal (incl. report card)
+│   ├── learn.js                      # Learning Hub (AI Tutor + curated links)
+│   └── main.js                       # App bootstrap, role-tailored dashboard
+├── netlify/functions/
+│   ├── staff-auth.js                 # Verifies Staff ID + individual PIN, mints custom auth token
+│   └── (AI Tutor function, shared)
+├── firestore.rules                   # Server-side security rules (deploy manually via Firebase Console)
+├── storage.rules                     # Firebase Storage rules (photo upload — currently disabled)
+└── schooltrack.html                  # Legacy single-file version, unused by the live app
 ```
 
-That's it. No `node_modules`, no build artefacts, no separate CSS/JS files. Firebase config is hardcoded into the file (see Configuration below) so every device goes straight to the login screen with no setup step.
+Firebase config is hardcoded in `js/permissions.js` (`FIREBASE_CONFIG`) so every device goes straight to the login screen with no setup step.
 
 ---
 
 ## Core Features
 
-### Authentication — two entry points
+### Authentication
 - **Principal / LGA Officer / State Commissioner** — standard email + password, self-registers their school on first signup
-- **Teacher / Staff** — signs in with a **Staff ID** (e.g. `ETT-TCH-0001`) + a **term PIN**. Staff accounts are created exclusively by the principal — teachers never self-register.
+- **Staff** — signs in with a permanent **Staff ID** (e.g. `ETT-TCH-0001`) + their own **individual PIN**, set and reset only by the Principal. There is no shared/term-wide PIN — each staff member's PIN is unique to them.
+- **Multi-role staff** — a staff member can hold several roles at once (e.g. Subject Teacher + Class Teacher + HOD), following the rule that every teaching staff member is a Subject Teacher, and Year Tutor/HOD are mutually exclusive.
 
 ### Student Management
-- Full enrolment form: personal details, parent/guardian contact, state of origin, religion, medical notes, previous school
-- **Fingerprint registration** — 5-finger capture UI (simulated; reads from a real USB scanner via WebUSB when connected), minimum 2 fingers required
-- Auto-generated admission numbers (`ST26-0001` format)
+- 4-step enrolment wizard: personal details → class & admission → parent/guardian → fingerprint
+- **Fingerprint registration** — 5-finger capture UI (simulated), minimum 2 fingers required
+- Auto-generated, school-scoped admission numbers and Student IDs
+- **SSS subjects & departments** — SSS students pick a department (Science/Arts/Commercial by default, Principal can add more) plus elective and skilled/vocational subjects at enrolment; core subjects (Math + English + department core) are automatic. Subjects can be reassigned later by the Principal, Class Teacher, or Subject Teacher of that class.
+- Class promotion/session rollover, transfer/withdrawal (with reactivation), bulk CSV import, certificate generation
 
 ### Classes — Levels and Arms
-- Class levels (Primary 1–6, JSS 1–3, SSS 1–3) grouped by school section
-- **+ Add arm** — splits an oversized class into JSS 1A, JSS 1B, JSS 1C etc., auto-suggesting the next letter
-- **Class detail page with 4 tabs:**
-  - **Students** — roster with live fee status per student
-  - **Curriculum** — full Nigerian NERDC syllabus pre-loaded for Primary/JSS/SSS, topic-level completion tracking per term
-  - **Fees** — per-term collection summary, one-click payment recording
-  - **Results** — score entry grid per subject, auto-calculated grade (A–F)
+- Class levels (Primary 1–6, JSS 1–3, SSS 1–3) grouped by school section, with arms (JSS 1A, JSS 1B, …)
+- **Class detail page with tabs:** Students (roster + fee status), Curriculum (NERDC syllabus, topic-level tracking), Fees, Results (per-subject gradebook, filtered to each SSS student's actual subjects)
 
 ### Attendance
-- Manual roll call (present/late/absent) per class arm
-- **Fingerprint gate scan** — simulates a student tapping the scanner; identifies them and marks attendance automatically
+- Manual roll call (present/late/absent) per class arm — Class Teacher/Year Tutor only; plain Subject Teachers have view-only access
+- **Fingerprint gate scan** — simulated, identifies a student and marks attendance automatically
 - Daily summary counters, saved per date to Firestore
 
-### Student Profile
-Individual page per student with 4 tabs: Overview (personal + parent details), Scores (all three terms with grades), Fees (per-term payment status with progress bars), Attendance (current status, full history planned).
+### Staff Roles & Permissions
+- Role-tailored dashboards and sidebar nav per role (Principal, VP Academics, VP Admin, Secretary, Bursar, Exam Board, HOD, Year Tutor, Class Teacher, Subject Teacher, LGA, State)
+- Class/Subject Teachers are scoped to only their assigned class across Classes, Attendance, and Results
+- Subject Teachers are further scoped to only the specific subjects on their "subjects taught" checklist for score entry, and have view-only (not edit) access to medical records and attendance
 
-### Staff Login System
-- Principal generates a **term PIN** (6-character code) shared via WhatsApp to all staff at once
-- Each teacher has a unique, permanent **Staff ID** tied to their assigned class
-- **Revoke access instantly** — single staff member (e.g. if terminated) or the entire school PIN (immediate lockout for everyone)
-- On login, staff are auto-routed to their assigned class or relevant screen (bursar → Fees, teacher → their class)
+### Gradebook
+- Scores captured as 1st CA (/20) + 2nd CA (/20) + Exam (/60) = Term Total (/100), auto-graded A–F
+- Class Results tab and standalone Exam Results screen (for staff without full Classes nav access)
 
 ### Free Learning Hub
 - **AI Tutor** — Claude-powered chat answering any subject question in simple Nigerian English
 - Links to Khan Academy, WAEC/NECO past questions, African Storybook digital library, curated video lessons, and math games
+- School/Student Handbook link, shared by the Principal
 
 ### Finance
-- **School Fees** — per-term tracking, fee amount configurable per school, payment method logging
-- **Expenses** — categorised running cost log (stationery, maintenance, utilities, salaries, etc.)
+- **School Fees** — per-class, per-term fee structures with itemized fee types, payment recording, WhatsApp invoice/reminder links
+- **Expenses** — categorised running cost log
 
-### Reports
-Enrolment by class, attendance percentage, fees collected vs expenses, staff summary — all in one screen.
+### Reports & Portal
+- School reports: enrolment by class, attendance percentage, fees collected vs expenses, staff summary
+- Student/Parent portal (separate PIN-based login): report card (print-to-PDF), itemized fees, Learning Hub, Handbook
 
 ---
 
 ## Configuration
 
-Firebase config is hardcoded directly in the script (search for `FIREBASE_CONFIG` near the top of the `<script>` block) so the app works identically on every device with zero setup:
-
-```js
-const FIREBASE_CONFIG = {
-  apiKey: "...",
-  authDomain: "schooltracker-ad208.firebaseapp.com",
-  projectId: "schooltracker-ad208",
-  storageBucket: "schooltracker-ad208.firebasestorage.app",
-  messagingSenderId: "...",
-  appId: "..."
-};
-```
-
-To point this at a different Firebase project, replace these six values with your own project's config from **Firebase Console → Project Settings → Your Apps**.
+Firebase config is hardcoded in `js/permissions.js` (`FIREBASE_CONFIG`) so the app works identically on every device with zero setup. To point this at a different Firebase project, replace those six values with your own project's config from **Firebase Console → Project Settings → Your Apps**.
 
 ### Firestore Security Rules
 
-Each school's data is isolated by `schoolId`. See `firestore.rules` (deployed separately via Firebase Console → Firestore → Rules) for the full rule set — school members can only read/write their own school's data, LGA officers get read-only cross-school access, and a designated super admin email has full access for support.
+Each school's data is isolated by `schoolId`. See `firestore.rules` (deployed separately via Firebase Console → Firestore → Rules — never auto-deployed by Netlify) for the full rule set. Staff sign in via a Firebase Auth custom token (minted by `netlify/functions/staff-auth.js`) carrying their roles/school/department/subjects as claims, so rules can check `request.auth.token.roles` etc. directly. The file has several documented `KNOWN GAP` comments for enforcement that's intentionally left client-side for now.
+
+### Netlify Setup
+
+`netlify/functions/staff-auth.js` needs a `FIREBASE_SERVICE_ACCOUNT_KEY` environment variable (the full JSON contents of a Firebase service account key, as one line) set in Netlify → Site settings → Environment variables.
 
 ---
 
 ## Deployment
 
-Zero build step — deploys as a single static file.
+Zero build step — deploys as static files.
 
-1. Push to GitHub
-2. Connect the repo in Netlify, or drag-and-drop `schooltrack.html` directly for manual deploy
-3. No environment variables needed (Firebase config is in the file; AI Tutor calls a shared Netlify function hosted on the FishTrackPro project)
+1. Deploy manually via the Netlify dashboard — Sites → your site → Deploys tab → drag the project folder (or a zip of it, excluding `node_modules` and `.git`) onto the deploy drop zone. Netlify rebuilds `netlify/functions/*` (including dependency installation) as part of that same deploy.
+2. Firestore rules changes require a **separate manual step** — republish via Firebase Console → Firestore → Rules (a Netlify deploy never touches this)
+3. Note: the repo at `domfab96/school-tracker-erp` is not currently wired up for auto-deploy — its git history predates most of the app and is out of sync with what's actually live. Manual drag-and-drop is the real deployment path until that's reconnected.
 
 ---
 
 ## Roadmap
 
-- [x] Auth — admin (email/password) + staff (Staff ID + PIN)
-- [x] Student enrolment with fingerprint capture
-- [x] Class levels, arms, and 4-tab class detail page
+- [x] Auth — admin (email/password) + staff (Staff ID + individual PIN)
+- [x] Multi-role staff support
+- [x] Student enrolment with fingerprint capture (simulated)
+- [x] Class levels, arms, and class detail tabs
 - [x] Pre-loaded NERDC curriculum (Primary/JSS/SSS)
-- [x] Per-term fee tracking and payment recording
+- [x] Per-term, itemized fee tracking and payment recording
 - [x] Fingerprint gate attendance (simulated)
-- [x] Staff login management with revocation
-- [x] Free Learning Hub with AI Tutor
-- [ ] PDF report card generation
-- [ ] Parent SMS alerts (Termii / Africa's Talking)
-- [ ] Real WebUSB fingerprint scanner integration
-- [ ] LGA Officer and State Commissioner dashboards (cross-school views)
+- [x] Staff login management with individual PINs and revocation
+- [x] Role-tailored dashboards and class-scoped permissions
+- [x] SSS departments, electives, and skilled/vocational subjects (Principal-extensible)
+- [x] Gradebook filtered to each SSS student's actual subjects
+- [x] Class promotion/rollover, transfer/withdrawal, bulk CSV import, certificates
+- [x] Free Learning Hub with AI Tutor + School/Student Handbook
+- [x] **Super Admin platform console** — separate login for the software owner to see every registered school, manage monthly subscriptions/billing, and monitor usage across the whole platform (billing itself paused — console and school directory are live)
+- [x] Real PDF report card generation — student/parent portal now generates an actual .pdf file client-side via html2pdf.js, instead of relying on the browser's print dialog
+- [ ] Parent SMS alerts (Termii / Africa's Talking) — currently WhatsApp deep links only
+- [ ] Real WebUSB fingerprint scanner integration (currently simulated)
+- [ ] LGA Officer and State Commissioner cross-school rollup dashboards (nav exists, but currently shows single-school data only, not an aggregate view)
 - [ ] Offline-first PWA mode for rural connectivity
-- [ ] Real TOTP-based staff authentication (upgrade from term PIN)
+- [ ] Student photo upload (built, gated behind `PHOTOS_ENABLED` — needs the Firebase project on the Blaze plan for Storage)
 
 ---
 
@@ -149,7 +169,7 @@ Zero build step — deploys as a single static file.
 
 Built by **Olufemi Dominic Fabian** — Founder, Doha Prime Ventures.
 
-SchoolTrack is being piloted with the goal of digitising public school administration in Akwa Ibom State, starting with a single free pilot school before pursuing LGA-level contracts and UBEC Innovation Fund grant support.
+SchoolTrack is being piloted with the goal of digitising public school administration in Akwa Ibom State, starting with a single free pilot school before pursuing LGA-level contracts, UBEC Innovation Fund grant support, and a paid multi-school subscription model.
 
 - Contact: olufemidominic@gmail.com
 

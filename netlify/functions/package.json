@@ -1,0 +1,6 @@
+{
+  "name": "schooltrack-functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Server-side functions for SchoolTrack (staff auth token minting). Dependencies live in the repo's top-level package.json — see Netlify's guidance on Functions bundling with esbuild."
+}

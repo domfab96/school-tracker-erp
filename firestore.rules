@@ -1,0 +1,373 @@
+rules_version = '2';
+// SchoolTrack Firestore security rules — matches the 12-role permission matrix
+// (SchoolTrack_Roles_Permissions_Matrix.md). Keep the role checks below in sync
+// by hand with the PERMISSIONS map in schooltrack.html; they are two separate
+// enforcement layers (UI convenience + actual server-side security) that should
+// agree, but neither one automatically generates the other.
+//
+// Two kinds of authenticated session:
+//  - Principal / LGA Officer / State Commissioner: email+password, profile doc
+//    lives at /users/{uid}, looked up by their own auth uid.
+//  - Staff (Class Teacher, Subject Teacher, HOD, Bursar, Secretary, etc.):
+//    signed in via a Firebase Auth custom token minted by
+//    netlify/functions/staff-auth.js after verifying Staff ID + an INDIVIDUAL
+//    PIN (no more shared per-term PIN) against Firestore using the Admin SDK.
+//    roles/schoolId/department/classAssigned are stamped as custom claims on
+//    that token — see staff-auth.js. A staff member can hold MULTIPLE roles
+//    at once (e.g. Subject Teacher + Class Teacher + HOD), so `roles` is an
+//    array; every role check below uses staffRoles().hasAny([...]) rather
+//    than a single-value equality check.
+//
+// KNOWN GAP (pre-existing, not introduced by this rules file): the student/parent
+// report-card portal has no auth of its own. It looks up a student by Student ID +
+// PIN entirely client-side after fetching the document, so the PIN check can't be
+// enforced by these rules. The collections that feature reads (students, results,
+// fees, classAttendance) are left open-read below so that portal keeps working.
+// Fixing this properly means giving the student/parent portal the same
+// custom-token treatment as staff auth — flagged in the build plan as a follow-up,
+// intentionally out of scope for this pass.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() { return request.auth != null; }
+    function isStaffSession() { return isSignedIn() && 'staffId' in request.auth.token; }
+    function staffRole() { return request.auth.token.role; }
+    function staffRoles() { return request.auth.token.roles; }
+    function staffSchoolId() { return request.auth.token.schoolId; }
+    function staffClassAssigned() { return request.auth.token.classAssigned; }
+
+    function userProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isPrincipalOf(schoolId) {
+      return isSignedIn() && !isStaffSession()
+        && userProfile().role == 'principal' && userProfile().schoolId == schoolId;
+    }
+    function isLgaOrState() {
+      return isSignedIn() && !isStaffSession() && userProfile().role in ['lga', 'state'];
+    }
+    function isStaffOf(schoolId) {
+      return isStaffSession() && staffSchoolId() == schoolId;
+    }
+    function isSchoolMember(schoolId) {
+      return isPrincipalOf(schoolId) || isStaffOf(schoolId) || isLgaOrState();
+    }
+
+    // Class-ownership check shared by /students and /results below. A staff
+    // member can be Class Teacher of one class while also being Subject
+    // Teacher across several unrelated classes (see js/teachers.js's
+    // subject-assignment builder) — "assignedClasses" on the custom token
+    // (see staff-auth.js) is a flat, server-expanded list of every class/arm
+    // that covers, EITHER via their subjectAssignments OR their one
+    // classAssigned homeroom. Accounts signed in before this claim existed
+    // fall back to the original single-classAssigned comparison.
+    function staffAssignedToClass(schoolId, cls) {
+      return ('assignedClasses' in request.auth.token && request.auth.token.assignedClasses.size() > 0)
+        ? request.auth.token.assignedClasses.hasAny([cls])
+        : cls == staffClassAssigned();
+    }
+
+    // Super Admin — the platform owner, sitting ABOVE every school (see
+    // admin.html / js/admin-app.js). A completely separate concept from
+    // Principal/LGA/State: this is Dominic managing the SOFTWARE across every
+    // tenant school, not a school-scoped or government-hierarchy role.
+    // Membership is a doc at platformAdmins/{uid} rather than a role string,
+    // so it's independent of the schools/users collections entirely.
+    function isPlatformAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/platformAdmins/$(request.auth.uid));
+    }
+
+    match /users/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Bootstrap-gated self-registration: creating your OWN platformAdmins doc
+    // is only allowed while platformSettings/bootstrap.adminRegistrationOpen
+    // is true (see admin.html) — set false automatically after the first
+    // Super Admin registers, so this page can sit at a public-but-obscure URL
+    // indefinitely without becoming an open door. An existing admin can
+    // reopen it later (write access below) to add a trusted teammate.
+    match /platformAdmins/{uid} {
+      allow read: if isPlatformAdmin();
+      // A fresh deploy has no platformSettings/bootstrap doc yet (nothing
+      // creates it ahead of time, and only an existing admin could write one
+      // per the rule below) — .data on a get() of a missing doc throws in
+      // Firestore rules, which would deny every registration attempt forever.
+      // Treat a missing bootstrap doc as "registration open" so the very
+      // first Super Admin can actually register; admin-app.js creates the
+      // doc (with adminRegistrationOpen: false) in the same batch as this
+      // create, closing the door immediately after.
+      allow create: if isSignedIn() && request.auth.uid == uid
+        && (!exists(/databases/$(database)/documents/platformSettings/bootstrap)
+            || get(/databases/$(database)/documents/platformSettings/bootstrap).data.adminRegistrationOpen == true);
+      allow update, delete: if isPlatformAdmin();
+    }
+
+    // adminRegistrationOpen must be publicly readable (pre-auth) so the
+    // registration form can check whether to show itself at all. Nothing
+    // sensitive lives here — just the bootstrap flag and the monthly billing
+    // amount (which the client never needs directly anyway; paystack-init.js
+    // reads it server-side via the Admin SDK, bypassing rules).
+    match /platformSettings/{docId} {
+      allow read: if true;
+      allow write: if isPlatformAdmin();
+    }
+
+    // Cross-school payment feed for the admin console — denormalized from
+    // each school's own /payments subcollection (see paystack-shared.js).
+    // Never client-writable; only the Paystack Netlify functions write here,
+    // via the Admin SDK, which bypasses rules entirely.
+    match /platformPayments/{paymentId} {
+      allow read: if isPlatformAdmin();
+      allow write: if false;
+    }
+
+    // Only the Admin SDK (staff-auth.js) needs to read this — it bypasses rules
+    // entirely, so client read access can stay fully closed.
+    match /staffIdIndex/{staffId} {
+      allow read: if false;
+      allow write: if isSignedIn() && !isStaffSession();
+    }
+
+    // See KNOWN GAP note above re: student/parent portal.
+    // Write access mirrors the /students write rule below (same people who can
+    // enrol/edit/remove a student must also be able to keep this lookup index
+    // in sync) — previously this only allowed Principal/LGA/State, so a
+    // teacher or year-tutor enrolling a student (allowed on /students) would
+    // silently fail to create their portal-login index entry.
+    match /studentIdIndex/{studentId} {
+      allow read: if true;
+      allow create, update: if isPrincipalOf(request.resource.data.schoolId)
+        || (isStaffOf(request.resource.data.schoolId) && staffRoles().hasAny(['teacher', 'year-tutor', 'vp-academics']));
+      allow delete: if isPrincipalOf(resource.data.schoolId)
+        || (isStaffOf(resource.data.schoolId) && staffRoles().hasAny(['teacher', 'year-tutor', 'vp-academics']));
+    }
+
+    match /schools/{schoolId} {
+      // Read left open — see KNOWN GAP note above: the student/parent portal has
+      // no Firebase Auth session of its own, so isSchoolMember(schoolId) always
+      // fails for it. Before this fix, every single portal login threw
+      // permission-denied fetching the school doc (loginStudent() in auth.js)
+      // and silently failed after the PIN check succeeded — the portal was
+      // completely broken for every student at every school. Only non-sensitive
+      // fields live here (school name, LGA, state); this matches the same
+      // open-read pattern already used on students/results/fees/classAttendance.
+      allow read: if true;
+      allow create: if isSignedIn() && !isStaffSession();
+      allow update: if isPrincipalOf(schoolId);
+      allow delete: if false;
+
+      match /staffAccounts/{staffId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isPrincipalOf(schoolId);
+      }
+
+      // Billing history for this school (js/billing.js) — school-scoped copy
+      // of the same records also written to the top-level /platformPayments
+      // for the admin console. Never client-writable; only
+      // paystack-verify.js/paystack-webhook.js/paystack-recurring-charge.js
+      // write here via the Admin SDK.
+      match /payments/{paymentId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if false;
+      }
+
+      // Atomic per-school ID sequence counters (admission numbers, Student IDs,
+      // Staff IDs — see nextSchoolSequence() in utils.js). Just incrementing
+      // numbers, not sensitive data, so read/write is open to any school member;
+      // uniqueness safety comes from the client always incrementing via a
+      // Firestore transaction, never from these rules.
+      match /counters/{counterId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isSchoolMember(schoolId);
+      }
+
+      match /settings/{docId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isPrincipalOf(schoolId);
+      }
+
+      match /teachers/{teacherId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isPrincipalOf(schoolId);
+      }
+
+      match /classArms/{armId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isPrincipalOf(schoolId)
+          || (isStaffOf(schoolId) && staffRoles().hasAny(['teacher', 'vp-academics']));
+      }
+
+      match /subjects/{subjectId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isPrincipalOf(schoolId)
+          || (isStaffOf(schoolId) && staffRoles().hasAny(['vp-academics']));
+      }
+
+      // Enroll: Principal, Class Teacher, Year Tutor, VP Academics, Subject
+      // Teacher (per role matrix). 'subject-teacher' is included so a Subject
+      // Teacher can use "Change subjects" (js/students.js
+      // canManageStudentSubjects()/saveChangeStudentSubjects()) for a class
+      // they actually teach — either as Class Teacher of it, or via their
+      // subjectAssignments, per the multi-class Subject Teacher model (see
+      // teachers.js). Delete is deliberately kept OUT of 'subject-teacher' —
+      // "Change subjects" only ever calls .update(), so a Subject Teacher
+      // never needs delete rights.
+      //
+      // FIXED (previously a KNOWN GAP, then briefly a different bug): every
+      // scoped role now goes through the SAME staffAssignedToClass() check —
+      // teacher/year-tutor/subject-teacher can only write a student whose
+      // class is in their assignedClasses (homeroom + subjectAssignments,
+      // expanded to real arms — see staff-auth.js). Earlier drafts of this
+      // rule tried an "unscoped fallback for subject-teacher, but not if they
+      // also hold teacher/year-tutor" — unnecessarily fragile, since every
+      // teaching staff member always holds 'subject-teacher' anyway (see
+      // buildRolesArray() in permissions.js), and gave a plain Subject
+      // Teacher with no homeroom no way to pass at all. A single unified
+      // check for all three roles is both simpler and correct: a Class
+      // Teacher's own class is already IN their assignedClasses (staff-
+      // auth.js adds classAssigned to the set unconditionally), so this one
+      // clause covers homeroom AND subject-taught classes for every role at
+      // once. 'vp-academics' is deliberately left unscoped — they
+      // legitimately oversee every class.
+      // Read: left open — see KNOWN GAP (student/parent portal).
+      match /students/{studentId} {
+        allow read: if true;
+        allow create, update: if isPrincipalOf(schoolId)
+          || (isStaffOf(schoolId) && staffRoles().hasAny(['vp-academics']))
+          || (isStaffOf(schoolId) && staffRoles().hasAny(['teacher', 'year-tutor', 'subject-teacher'])
+              && staffAssignedToClass(schoolId, request.resource.data.class));
+        allow delete: if isPrincipalOf(schoolId)
+          || (isStaffOf(schoolId) && staffRoles().hasAny(['vp-academics']))
+          || (isStaffOf(schoolId) && staffRoles().hasAny(['teacher', 'year-tutor'])
+              && staffAssignedToClass(schoolId, resource.data.class));
+      }
+
+      // Mark attendance: Class Teacher / Subject Teacher only. Principal, Year
+      // Tutor, VP Admin get view access via isSchoolMember on the read rule —
+      // enforcing "Principal can view, not enter" server-side, not just in the UI.
+      //
+      // KNOWN GAP: this doc is one shared whole-school map (studentId -> status)
+      // per day, not split per class, so this rule can only check role, not
+      // that the specific studentIds being written belong to the requester's
+      // classAssigned. The UI (js/attendance.js, renderAttendance/setAttClass)
+      // now locks a Class/Subject Teacher's screen to only their own class, so
+      // in normal use a merge-write here only ever touches their own
+      // students — but a request crafted outside the UI could still write
+      // another class's entries. Closing this server-side would mean
+      // restructuring this collection to be per-class, like classAttendance
+      // below already is. Flagged as a follow-up, out of scope for this pass.
+      match /attendance/{date} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isStaffOf(schoolId) && staffRoles().hasAny(['teacher', 'subject-teacher']);
+      }
+
+      match /staffAttendance/{date} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isStaffOf(schoolId) && staffRoles().hasAny(['secretary']);
+      }
+
+      // CA/exam scores: Subject Teacher only, per confirmed spec, AND only for
+      // a class they're actually assigned to. A Subject Teacher can now teach
+      // one subject across SEVERAL classes/arms that have nothing to do with
+      // their own Class Teacher assignment (e.g. one Maths teacher covers
+      // JSS1&2, another covers JSS3+SS1A&B, etc — see js/teachers.js's
+      // subject-assignment builder and js/results.js's myResultsClasses()),
+      // so this can no longer just compare against one classAssigned value.
+      // "assignedClasses" on the custom token (see staff-auth.js) is a flat,
+      // pre-expanded list of every class/arm covered by their
+      // subjectAssignments (plus their homeroom classAssigned, if any) —
+      // Firestore rules can't cheaply iterate an array-of-maps to check a
+      // (subject, class) PAIR the way js/results.js's canEditSubjectScores()
+      // does client-side, so this only checks class membership; "subjects"
+      // below still checks the subject name. Combined, a hand-crafted request
+      // is confined to a class this teacher is assigned to AND a subject they
+      // teach SOMEWHERE — not necessarily that exact subject in that exact
+      // class. KNOWN GAP: the precise (subject, class) pairing is enforced
+      // client-side only (same convention as the other gaps noted in this
+      // file). Accounts with no assignedClasses claim yet (minted before this
+      // field existed) fall back to the original single-classAssigned check,
+      // same as canEditSubjectScores()'s legacy fallback, so nothing already
+      // signed in loses access until they next sign in. Read left open — see
+      // KNOWN GAP (student/parent portal reads results for the report card).
+      // "subjects" is the flattened checklist of which subjects this staff
+      // member teaches at all (js/teachers.js buildAssignmentsPayload()) — an
+      // empty/missing list means "not configured yet" and is treated as
+      // unrestricted, same as the client-side canEditSubjectScores() in
+      // results.js.
+      function studentClassFor(schoolId, studentId) {
+        return get(/databases/$(database)/documents/schools/$(schoolId)/students/$(studentId)).data.class;
+      }
+      match /results/{resultId} {
+        allow read: if true;
+        allow write: if isStaffOf(schoolId) && staffRoles().hasAny(['subject-teacher'])
+          && staffAssignedToClass(schoolId, studentClassFor(schoolId, request.resource.data.studentId))
+          && (!('subjects' in request.auth.token) || request.auth.token.subjects.size() == 0 || request.auth.token.subjects.hasAny([request.resource.data.subject]));
+      }
+
+      // Fee collection: Bursar only. Read left open — see KNOWN GAP (student/
+      // parent portal reads fee status for the report card).
+      match /fees/{feeId} {
+        allow read: if true;
+        allow write: if isStaffOf(schoolId) && staffRoles().hasAny(['bursar']);
+      }
+
+      // Fee module (per-class structures): Bursar builds/maintains the fee-type
+      // library and each class's per-term structure. Principal/staff get
+      // view-only via isSchoolMember — matches "Principal can view/audit but
+      // not directly log" pattern used elsewhere. Read left open on
+      // classFeeStructures too since the parent portal needs it to itemize a
+      // student's balance (same KNOWN GAP as fees/results/students above).
+      match /feeTypes/{feeTypeId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isStaffOf(schoolId) && staffRoles().hasAny(['bursar']);
+      }
+
+      match /classFeeStructures/{structureId} {
+        allow read: if true;
+        allow write: if isStaffOf(schoolId) && staffRoles().hasAny(['bursar']);
+      }
+
+      // Per-fee-type payment lines. Read left open — see KNOWN GAP (student/
+      // parent portal itemizes fee status from this collection). Principal or
+      // Bursar can add/edit a payment (Principal as a fallback for schools
+      // without a Bursar account yet); every edit is required (client-side)
+      // to first write an /edits audit doc before the payment doc is updated.
+      match /feePayments/{paymentId} {
+        allow read: if true;
+        allow write: if isPrincipalOf(schoolId)
+          || (isStaffOf(schoolId) && staffRoles().hasAny(['bursar']));
+
+        // Audit log of edits to a payment (before/after values, editor, reason).
+        // Principal or Bursar writes new entries; any school member can read
+        // the trail to audit it. Entries are never updated or deleted.
+        match /edits/{editId} {
+          allow read: if isSchoolMember(schoolId);
+          allow create: if isPrincipalOf(schoolId)
+            || (isStaffOf(schoolId) && staffRoles().hasAny(['bursar']));
+          allow update, delete: if false;
+        }
+      }
+
+      match /expenses/{expenseId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isStaffOf(schoolId) && staffRoles().hasAny(['bursar']);
+      }
+
+      // Read left open — see KNOWN GAP (student/parent portal reads attendance
+      // history for the report card). KNOWN GAP: docId encodes the class arm
+      // (e.g. "JSS_2A_2026-07-16") but Firestore rules can't cheaply parse a
+      // variable-length arm name back out of it, so — same as /attendance
+      // above — this can only check role, not that the arm matches the
+      // requester's classAssigned. The UI (js/classes.js loadClassAttendanceToday)
+      // only ever opens a Class/Subject Teacher's own class, so normal use is
+      // already scoped; a hand-crafted request could still bypass it.
+      match /classAttendance/{docId} {
+        allow read: if true;
+        allow write: if isStaffOf(schoolId) && staffRoles().hasAny(['teacher', 'subject-teacher']);
+      }
+    }
+  }
+}
