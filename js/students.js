@@ -508,6 +508,62 @@ async function saveStudentBioEdit(){
   } catch(e) { showToast('Error: ' + e.message); }
 }
 
+// "View Credentials" — lets Principal/VP Academics/the student's own Class
+// Teacher look up (and resend) a student's Student/Parent Portal login
+// (Student ID + PIN) at any point after enrolment, not just the one-time
+// WhatsApp prompt sendStudentCredentialsWhatsApp() fires right when a
+// student is first enrolled (see students.js enrolStudent()). Without this,
+// a parent who loses that message or a staff member who needs to look it up
+// again had no way to retrieve it short of a Principal opening Firestore
+// directly. Gated by canEditStudentInfo() — same three roles already agreed
+// for report card access: Principal/VP Academics (any student), Class
+// Teacher (their own class only).
+async function openCredentialsModal(){
+  const s = schoolData.students[_currentStudentId];
+  if(!s || !canEditStudentInfo()) return;
+  const el = document.getElementById('credentials-modal-body');
+  if(!el) return;
+
+  // Legacy safety net: a small number of very early accounts (or a bulk
+  // CSV import row that failed partway) could in principle be missing
+  // studentId/studentPin — generate them on the spot rather than leaving
+  // staff with a dead end, using the exact same generator + counter as
+  // enrolStudent() so IDs never collide.
+  if(!s.studentId || !s.studentPin){
+    el.innerHTML = `<div style="font-size:13px;color:var(--tx2);margin-bottom:14px;">${s.firstName} doesn't have portal credentials yet — this can happen for accounts enrolled before this feature existed.</div>
+      <button class="btn-sm btn-navy" style="color:#fff;" onclick="generateMissingCredentials()">Generate credentials now</button>`;
+    openModal('credentials-modal');
+    return;
+  }
+
+  el.innerHTML = `
+    <div style="font-size:13px;color:var(--tx2);margin-bottom:16px;">These are ${s.firstName}'s login details for the Student/Parent Portal — where the parent can view the report card, fees and attendance.</div>
+    <div class="info-row"><span class="info-label">Student ID</span><span class="info-val" style="font-weight:800;font-size:15px;">${s.studentId}</span></div>
+    <div class="info-row"><span class="info-label">PIN</span><span class="info-val" style="font-weight:800;font-size:15px;letter-spacing:2px;">${s.studentPin}</span></div>
+    ${s.parentPhone ? `<div class="info-row"><span class="info-label">Parent phone</span><span class="info-val">${s.parentPhone}</span></div>` : `<div style="font-size:12px;color:var(--red);margin-top:8px;">No parent phone on file — add one under "Edit info" to resend via WhatsApp.</div>`}
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      ${s.parentPhone ? `<button class="btn-sm btn-navy" style="color:#fff;flex:1;" onclick="sendStudentCredentialsWhatsApp('${s.studentId}','${s.studentPin}','${(s.firstName+' '+s.lastName).replace(/'/g,"\\'")}','${s.parentPhone}')">💬 Resend via WhatsApp</button>` : ''}
+      <button class="btn-sm btn-outline" onclick="closeModal('credentials-modal')">Close</button>
+    </div>`;
+  openModal('credentials-modal');
+}
+
+async function generateMissingCredentials(){
+  const s = schoolData.students[_currentStudentId];
+  if(!s || !canEditStudentInfo() || !currentProfile?.schoolId) return;
+  try{
+    const schoolCode = typeof getSchoolCode === 'function' ? getSchoolCode() : 'SCH';
+    const studentNum = await nextSchoolSequence(currentProfile.schoolId, 'student');
+    const studentId = `${schoolCode}-STU-${studentNum}`;
+    const studentPin = generatePIN(6);
+    await db.collection('schools').doc(currentProfile.schoolId).collection('students').doc(_currentStudentId).update({ studentId, studentPin });
+    await db.collection('studentIdIndex').doc(studentId).set({ schoolId: currentProfile.schoolId, studentDocId: _currentStudentId });
+    Object.assign(s, { studentId, studentPin });
+    showToast('Credentials generated ✓');
+    openCredentialsModal();
+  }catch(e){ showToast('Error: ' + e.message); }
+}
+
 function renderStudentProfile() {
   const s = schoolData.students[_currentStudentId];
   if(!s) return;
@@ -565,6 +621,7 @@ function renderStudentProfile() {
               ? `<button class="btn-sm btn-outline" onclick="toggleEditStudentBio(false)">Cancel</button><button class="btn-sm btn-green" style="color:#fff;" onclick="saveStudentBioEdit()">💾 Save changes</button>`
               : `<button class="btn-sm btn-outline" onclick="toggleEditStudentBio(true)">✏️ Edit info</button>`
           ) : ''}
+          ${canEditStudentInfo() ? `<button class="btn-sm btn-outline" onclick="openCredentialsModal()">🔑 View Credentials</button>` : ''}
           ${canEditStudentInfo() ? (
             isActiveStudent(s)
               ? `<button class="btn-sm btn-outline" onclick="openStatusChangeModal()">↪ Transfer / Withdraw</button>`
