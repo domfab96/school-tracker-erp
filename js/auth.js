@@ -186,6 +186,13 @@ function signOutUser(){
   auth.signOut().then(()=>{currentUser=null;currentProfile=null;schoolData={students:{},teachers:{},attendance:{},fees:[],expenses:[],settings:{}};
   if(typeof _subjectPoolsCache!=='undefined')_subjectPoolsCache=null;
   if(typeof _subjectListsCache!=='undefined')_subjectListsCache=null;
+  // Timetable data is cached per-session too (see loadTimetableData() in
+  // timetable.js, guarded by _ttState.loaded) — without resetting it here,
+  // switching accounts in the same browser tab (e.g. QA testing, or a
+  // shared device) would keep showing the PREVIOUS account's cached
+  // config/classes until a full page reload, same staleness risk the two
+  // caches above already guard against.
+  if(typeof _ttState!=='undefined'){_ttState.loaded=false;_ttState.configs={primary:null,jss:null,sss:null};_ttState.classes={};_ttState.sssSubjects=[];_ttState.selectedClass=null;_ttState.editingSlot=null;}
   document.getElementById('main-app').style.display='none';showAuth('login');});
 }
 async function loadAndLaunch(){

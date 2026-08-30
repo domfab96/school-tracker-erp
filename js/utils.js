@@ -39,7 +39,7 @@ function switchScreen(name,btn){
   const am={students:'+ Enrol',teachers:'+ Add Teacher'};
   const ab=document.getElementById('topbar-action-btn');
   if(am[name]){ab.style.display='block';ab.textContent=am[name];}else{ab.style.display='none';}
-  render();if(name==='subjects')renderSubjects();if(name==='enrol')resetEnrolWizard();if(name==='results'&&typeof scopeResultsClassPicker==='function')scopeResultsClassPicker();
+  render();if(name==='subjects')renderSubjects();if(name==='enrol')resetEnrolWizard();if(name==='results'&&typeof scopeResultsClassPicker==='function')scopeResultsClassPicker();if(name==='timetable'&&typeof renderTimetableScreen==='function')renderTimetableScreen();
   if(window.innerWidth<769){document.getElementById('sidebar').classList.remove('mobile-open');const ov=document.getElementById('sidebar-overlay');if(ov)ov.classList.remove('visible');}
 }
 

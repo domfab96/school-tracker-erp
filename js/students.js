@@ -445,6 +445,23 @@ function canEditStudentInfo(studentClass){
     && myAssignedLevel() === resolveLevelForClassString(cls);
 }
 
+// Gates the staff-facing "🖨️ Report Card" and "📋 1st CA Sheet" preview
+// tabs (see renderStaffReportCardTab()/renderCA1SheetTab() below) — per
+// explicit spec: Principal (any class), VP Academics (any student), Exam
+// Board (any student), Class Teacher (their own class only). Deliberately
+// separate from canEditStudentInfo() above — Exam Board never gets edit
+// rights anywhere else in the app, but DOES get to review/print report
+// cards, same read-only pattern already used for exam results.
+function canViewStudentReportCard(studentClass){
+  const roles = currentProfile?.roles || [currentProfile?.role];
+  if (roles.some(r => ['principal','vp-academics','exam-board'].includes(r))) return true;
+  if (!roles.some(r => ['teacher','year-tutor'].includes(r))) return false;
+  const cls = studentClass !== undefined ? studentClass : schoolData.students?.[_currentStudentId]?.class;
+  if (!cls) return false;
+  return typeof myAssignedLevel === 'function' && typeof resolveLevelForClassString === 'function'
+    && myAssignedLevel() === resolveLevelForClassString(cls);
+}
+
 function openStudentProfile(id, fromList) {
   _currentStudentId = id;
   _studentProfileTab = 'overview';
@@ -592,6 +609,9 @@ function renderStudentProfile() {
       <div class="class-tab ${_studentProfileTab==='fees'?'active':''}" onclick="setStudentTab('fees')">💰 Fees</div>
       <div class="class-tab ${_studentProfileTab==='attendance'?'active':''}" onclick="setStudentTab('attendance')">📋 Attendance</div>
       <div class="class-tab ${_studentProfileTab==='report'?'active':''}" onclick="setStudentTab('report')">🎖️ Report Card Info</div>
+      ${canViewStudentReportCard(s.class) ? `
+      <div class="class-tab ${_studentProfileTab==='reportcard'?'active':''}" onclick="setStudentTab('reportcard')">🖨️ Report Card</div>
+      <div class="class-tab ${_studentProfileTab==='ca1sheet'?'active':''}" onclick="setStudentTab('ca1sheet')">📋 1st CA Sheet</div>` : ''}
     </div>
 
     <div id="sp-tab-overview" class="class-tab-content ${_studentProfileTab==='overview'?'active':''}">
@@ -846,7 +866,52 @@ function renderStudentProfile() {
           <button class="btn-sm btn-navy" style="color:#fff;margin-top:8px;" onclick="savePrincipalComment()">Save</button>
         </div>
       </div>
-    </div>`;
+    </div>
+
+    ${canViewStudentReportCard(s.class) ? `
+    <div id="sp-tab-reportcard" class="class-tab-content ${_studentProfileTab==='reportcard'?'active':''}">
+      <div id="sp-reportcard-content"><div class="empty-state"><div class="empty-icon">🖨️</div><div class="empty-title">Loading report card…</div></div></div>
+    </div>
+    <div id="sp-tab-ca1sheet" class="class-tab-content ${_studentProfileTab==='ca1sheet'?'active':''}">
+      <div id="sp-ca1sheet-content"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Loading 1st CA sheet…</div></div></div>
+    </div>` : ''}`;
+}
+
+// Staff-facing report card preview — same polished, printable layout the
+// parent portal shows (buildReportCardHtml() in reports.js), reused as-is
+// so Principal/VP Academics/Exam Board can review a student's report card
+// (and a Class Teacher their own class's) for mistakes BEFORE it's printed
+// and handed out, per the explicit spec. Gated by canViewStudentReportCard()
+// above; the tab itself is only in the DOM at all when that's true, but this
+// also double-checks since it's reachable via setStudentTab() directly.
+async function renderStaffReportCardTab(){
+  const s = schoolData.students[_currentStudentId];
+  if(!s || !canViewStudentReportCard(s.class)) return;
+  const el = document.getElementById('sp-reportcard-content');
+  if(!el) return;
+  try{
+    const data = await getStaffReportCardData(_currentStudentId);
+    _activeReportCardStudent = data;
+    el.innerHTML = buildReportCardHtml(data);
+  }catch(e){
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Could not load report card</div><div class="empty-sub">${e.message}</div></div>`;
+  }
+}
+
+// Staff-facing 1st CA sheet — see buildCA1SheetHtml() in reports.js for why
+// this is deliberately much lighter than the full report card above.
+async function renderCA1SheetTab(){
+  const s = schoolData.students[_currentStudentId];
+  if(!s || !canViewStudentReportCard(s.class)) return;
+  const el = document.getElementById('sp-ca1sheet-content');
+  if(!el) return;
+  try{
+    const data = await getStaffReportCardData(_currentStudentId);
+    _activeReportCardStudent = data;
+    el.innerHTML = buildCA1SheetHtml(data);
+  }catch(e){
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Could not load 1st CA sheet</div><div class="empty-sub">${e.message}</div></div>`;
+  }
 }
 
 // -- REPORT CARD INPUT HANDLERS --
@@ -945,6 +1010,8 @@ function setStudentTab(tab) {
   // .class-tab-content CSS) — only build/rebuild the chart once this tab
   // actually becomes visible, not on every profile render.
   if(tab==='scores') renderStudentScoreChart();
+  if(tab==='reportcard') renderStaffReportCardTab();
+  if(tab==='ca1sheet') renderCA1SheetTab();
 }
 
 // Grouped bar chart (Chart.js) on the student profile's Scores tab: one

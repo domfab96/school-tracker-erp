@@ -1,0 +1,14 @@
+# Security/config files that should never be committed to a public repo.
+# firestore.rules and storage.rules are deployed manually via the Firebase
+# Console (see README.md "Deployment") — they never need to be in git for
+# the app to work, and publishing them publicly hands a reader the exact
+# map of the app's access-control logic. Keep a private local/backup copy
+# outside this repo if you want version history for them.
+firestore.rules
+storage.rules
+
+# Dependencies — should never be committed; regenerated via `npm install`
+# from package.json. (Currently tracked in git history already — removing
+# it from git going forward stops new changes from being committed, but
+# doesn't retroactively remove what's already in history.)
+node_modules/

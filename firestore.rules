@@ -169,8 +169,18 @@ service cloud.firestore {
       // for the admin console. Never client-writable; only
       // paystack-verify.js/paystack-webhook.js/paystack-recurring-charge.js
       // write here via the Admin SDK.
+      // FIXED: the Super Admin console (admin.html/js/admin-app.js) reads this
+      // subcollection directly for a school's payment history, using the same
+      // regular Firestore client SDK as everyone else (there is no separate
+      // Admin-SDK-backed path for it) — so it's subject to these same rules.
+      // isSchoolMember() only covers people who belong to THAT school
+      // (Principal/staff/LGA/State), never a cross-tenant Super Admin, so a
+      // correctly-registered platformAdmin got "Missing or insufficient
+      // permissions" opening any school's detail page. isPlatformAdmin()
+      // added as an explicit bypass, same pattern already used on
+      // /platformPayments above.
       match /payments/{paymentId} {
-        allow read: if isSchoolMember(schoolId);
+        allow read: if isSchoolMember(schoolId) || isPlatformAdmin();
         allow write: if false;
       }
 
@@ -184,9 +194,21 @@ service cloud.firestore {
         allow write: if isSchoolMember(schoolId);
       }
 
+      // The three timetableConfig_* docIds are a deliberate exception carved
+      // out of the otherwise Principal-only settings write rule (subjectLists/
+      // subjectPools, the other docs stored here, are intentionally left
+      // Principal-only) — VP Academics and HOD can also set up each school
+      // section's period/day structure, per the explicit "Principal + VP
+      // Academics + HOD" decision for the timetable builder (see
+      // js/timetable.js). Three separate docs — one per school section
+      // (Primary/JSS/SSS) — rather than one shared config, since Primary
+      // schools typically run a different bell schedule (shorter periods,
+      // different break timing) than the Junior/Senior secondary sections.
       match /settings/{docId} {
         allow read: if isSchoolMember(schoolId);
-        allow write: if isPrincipalOf(schoolId);
+        allow write: if isPrincipalOf(schoolId)
+          || (docId in ['timetableConfig_primary', 'timetableConfig_jss', 'timetableConfig_sss']
+              && isStaffOf(schoolId) && staffRoles().hasAny(['vp-academics', 'hod']));
       }
 
       match /teachers/{teacherId} {
@@ -204,6 +226,18 @@ service cloud.firestore {
         allow read: if isSchoolMember(schoolId);
         allow write: if isPrincipalOf(schoolId)
           || (isStaffOf(schoolId) && staffRoles().hasAny(['vp-academics']));
+      }
+
+      // Per-class weekly timetable grid (js/timetable.js) — one doc per
+      // class/arm, keyed the same way classArms are (spaces -> underscores).
+      // Read is open to any school member so every role that can reach the
+      // Timetable screen (including view-only Class/Subject/Year Tutor
+      // roles) can see it; write is Principal/VP Academics/HOD only, same
+      // as the timetableConfig exception above.
+      match /timetables/{classKey} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isPrincipalOf(schoolId)
+          || (isStaffOf(schoolId) && staffRoles().hasAny(['vp-academics', 'hod']));
       }
 
       // Enroll: Principal, Class Teacher, Year Tutor, VP Academics, Subject
@@ -300,11 +334,26 @@ service cloud.firestore {
       function studentClassFor(schoolId, studentId) {
         return get(/databases/$(database)/documents/schools/$(schoolId)/students/$(studentId)).data.class;
       }
+      // FIXED (previously a real bug, found via a live cleanup attempt, not
+      // reachable through the current UI since js/results.js never calls
+      // .delete() on a result doc — only .set()/.update()): the old single
+      // `allow write` used request.resource.data.studentId/subject for
+      // EVERY operation, but request.resource is null on a delete (there's
+      // no incoming document), so the check always errored out and every
+      // delete was silently denied no matter who asked. Split into
+      // create/update (still keyed off request.resource, the incoming data)
+      // and delete (keyed off resource, the EXISTING document being
+      // removed) so a Subject Teacher can now actually delete a wrongly-
+      // entered score for a class/subject they're assigned to, the same way
+      // they can create or edit one.
       match /results/{resultId} {
         allow read: if true;
-        allow write: if isStaffOf(schoolId) && staffRoles().hasAny(['subject-teacher'])
+        allow create, update: if isStaffOf(schoolId) && staffRoles().hasAny(['subject-teacher'])
           && staffAssignedToClass(schoolId, studentClassFor(schoolId, request.resource.data.studentId))
           && (!('subjects' in request.auth.token) || request.auth.token.subjects.size() == 0 || request.auth.token.subjects.hasAny([request.resource.data.subject]));
+        allow delete: if isStaffOf(schoolId) && staffRoles().hasAny(['subject-teacher'])
+          && staffAssignedToClass(schoolId, studentClassFor(schoolId, resource.data.studentId))
+          && (!('subjects' in request.auth.token) || request.auth.token.subjects.size() == 0 || request.auth.token.subjects.hasAny([resource.data.subject]));
       }
 
       // Fee collection: Bursar only. Read left open — see KNOWN GAP (student/

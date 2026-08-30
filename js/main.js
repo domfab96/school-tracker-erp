@@ -177,6 +177,7 @@ function renderDashboard(){
     card1Body=attendanceBarHtml(myPresent,myAbsent,myStudents.length);
     card2Title='👥 '+myClass+' roster';
     card2Body=studentListHtml(myStudents.slice(0,6),'No students in your class yet.');
+    if(typeof showDashboardTimetableCard==='function')showDashboardTimetableCard('class',myClass);
   } else if(roles.includes('bursar')){
     const sum=typeof computeFeeSummary==='function'?computeFeeSummary():{totalCollected:0,totalOutstanding:0,studentsOwing:0,collectedToday:0,classSummaries:[]};
     metrics=[
@@ -196,6 +197,7 @@ function renderDashboard(){
     card2Title='🧾 Recent payments';
     const recentPay=[...(schoolData.feePayments||[])].sort((a,b)=>(b.recordedAt||'').localeCompare(a.recordedAt||'')).slice(0,6);
     card2Body=recentPay.length?recentPay.map(p=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bor);font-size:13px;"><span>${(schoolData.students[p.studentId]?.firstName||'')+' '+(schoolData.students[p.studentId]?.lastName||'')||'Student'}</span><span style="font-weight:700;color:var(--green);">₦${(parseFloat(p.amount)||0).toLocaleString()}</span></div>`).join(''):'<div style="color:var(--tx3);font-size:13px;">No payments recorded yet.</div>';
+    if(typeof hideDashboardTimetableCard==='function')hideDashboardTimetableCard();
   } else if(roles.includes('vp-admin')||roles.includes('secretary')){
     metrics=[
       metricCardHtml('teal','👩‍🏫','Total Staff','—','On register'),
@@ -212,6 +214,7 @@ function renderDashboard(){
     card2Title='👩‍🏫 Staff directory';
     card2Body='<div style="color:var(--tx3);font-size:13px;">Loading…</div>';
     fetchStaffAttendanceForDashboard();
+    if(typeof hideDashboardTimetableCard==='function')hideDashboardTimetableCard();
   } else if(roles.includes('hod')){
     const dept=currentProfile?.department||'—';
     const subs=DEPARTMENTS[dept]||[];
@@ -228,6 +231,7 @@ function renderDashboard(){
     card1Body=subs.length?subs.map(s=>`<div style="padding:8px 0;border-bottom:1px solid var(--bor);font-size:13px;">${s}</div>`).join(''):'<div style="color:var(--tx3);font-size:13px;">No department set. Ask your Principal to assign one.</div>';
     card2Title='🎓 School overview';
     card2Body=`<div style="font-size:13px;color:var(--tx2);">${students.length} students · ${classes.length} active classes</div>`;
+    if(typeof showDashboardTimetableCard==='function')showDashboardTimetableCard('personal');
   } else if(roles.includes('vp-academics')||roles.includes('exam-board')){
     metrics=[
       metricCardHtml('blue','🎓','Total Students',students.length,'This session'),
@@ -245,6 +249,7 @@ function renderDashboard(){
     card1Body=classes.length?classes.slice(0,6).map(c=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bor);font-size:13px;"><span>${c}</span><span style="color:var(--tx3);">${students.filter(s=>s.class===c).length} students</span></div>`).join(''):'<div style="color:var(--tx3);font-size:13px;">No classes with students yet.</div>';
     card2Title='🎓 Recent enrolments';
     card2Body=studentListHtml(Object.entries(schoolData.students).map(([id,s])=>({id,...s})).slice(-5).reverse(),'No students enrolled yet.');
+    if(typeof showDashboardTimetableCard==='function')showDashboardTimetableCard('personal');
   } else if(roles.includes('admin')){
     metrics=[];
     qa=[qaCardHtml('🧠','Learning Hub','learn',"switchScreen('learn',document.getElementById('snav-learn'))")];
@@ -252,6 +257,29 @@ function renderDashboard(){
     card1Body='<div style="color:var(--tx3);font-size:13px;">Your Principal hasn\'t assigned extra modules to this account yet. Contact them if you need access to something specific.</div>';
     card2Title='🎓 School overview';
     card2Body=`<div style="font-size:13px;color:var(--tx2);">${students.length} students · ${classes.length} active classes</div>`;
+    if(typeof hideDashboardTimetableCard==='function')hideDashboardTimetableCard();
+  } else if(roles.some(r=>['teacher','subject-teacher','year-tutor'].includes(r))){
+    // Teaching staff with NO single homeroom class — e.g. a multi-class Subject
+    // Teacher (see js/teachers.js's subject-assignment builder) who teaches
+    // several classes but isn't Class Teacher of any of them. Previously fell
+    // through to the full Principal-style dashboard below (school-wide metrics
+    // that aren't theirs to manage) since hasOwnClass requires a classAssigned.
+    // Gets a lighter, teacher-appropriate view instead, anchored on their
+    // personal timetable rather than a single class roster.
+    const myAssignedClasses=[...new Set((currentProfile?.subjectAssignments||[]).flatMap(a=>a.classes||[]))];
+    metrics=[
+      metricCardHtml('blue','📚','Classes You Teach',myAssignedClasses.length,myAssignedClasses.slice(0,3).join(', ')||'Not yet assigned')
+    ];
+    qa=[
+      qaCardHtml('📝','Enter Results','results',"switchScreen('results',document.getElementById('snav-results'))"),
+      qaCardHtml('🗓️','Timetable','timetable',"switchScreen('timetable',document.getElementById('snav-timetable'))"),
+      qaCardHtml('🧠','Learning Hub','learn',"switchScreen('learn',document.getElementById('snav-learn'))")
+    ];
+    card1Title='📚 Classes you teach';
+    card1Body=myAssignedClasses.length?myAssignedClasses.map(c=>`<div style="padding:8px 0;border-bottom:1px solid var(--bor);font-size:13px;">${c}</div>`).join(''):'<div style="color:var(--tx3);font-size:13px;">No subject assignments yet. Ask your Principal.</div>';
+    card2Title='🎓 School overview';
+    card2Body=`<div style="font-size:13px;color:var(--tx2);">${students.length} students · ${classes.length} active classes</div>`;
+    if(typeof showDashboardTimetableCard==='function')showDashboardTimetableCard('personal');
   } else {
     // principal / lga / state / any unmapped role — full school-wide view (safety-net default)
     metrics=[
@@ -273,6 +301,7 @@ function renderDashboard(){
     card1Body=attendanceBarHtml(present,absent,students.length);
     card2Title='🎓 Recent enrolments';
     card2Body=studentListHtml(Object.entries(schoolData.students).map(([id,s])=>({id,...s})).slice(-5).reverse(),'No students enrolled yet.');
+    if(typeof hideDashboardTimetableCard==='function')hideDashboardTimetableCard();
   }
 
   document.getElementById('dash-metric-grid').innerHTML=metrics.join('');

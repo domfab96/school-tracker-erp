@@ -39,9 +39,18 @@ const PERMISSIONS={
   secretary:{nav:['dashboard','staffattendance'],staffAttendance:'edit'},
   bursar:{nav:['dashboard','fees','expenses','reports'],finance:'edit'},
   'exam-board':{nav:['dashboard','results','timetable','learn'],cbt:'edit',examSchedule:'edit'},
-  hod:{nav:['dashboard','subjects','results','learn'],lessonNotes:'view',medical:'view'},
-  'year-tutor':{nav:['dashboard','students','enrol','attendance','results','learn'],attendance:'view',medical:'view'},
-  teacher:{nav:['dashboard','students','enrol','attendance','classes','results','learn'],attendance:'edit',medical:'view'}, // Class Teacher
+  // 'timetable' added for HOD (per the explicit "Principal + VP Academics +
+  // HOD can edit" decision — see canEditTimetable() in timetable.js) — HOD
+  // previously had no timetable nav access at all.
+  hod:{nav:['dashboard','subjects','results','timetable','learn'],lessonNotes:'view',medical:'view'},
+  // 'timetable' added (view-only — canEditTimetable() in timetable.js
+  // excludes these three roles) for year-tutor/teacher/subject-teacher below
+  // too: the timetable builder is only useful if the people it's FOR —
+  // class and subject teachers — can actually see their own schedule, which
+  // none of these three roles could do before (the nav item simply wasn't
+  // in their list, even though the placeholder screen existed).
+  'year-tutor':{nav:['dashboard','students','enrol','attendance','results','timetable','learn'],attendance:'view',medical:'view'},
+  teacher:{nav:['dashboard','students','enrol','attendance','classes','results','timetable','learn'],attendance:'edit',medical:'view'}, // Class Teacher
   // A plain Subject Teacher does NOT mark attendance — that's the Class
   // Teacher's job (attendance:'view' here, not 'edit'; a staff member who is
   // BOTH Subject Teacher and Class Teacher still gets edit access via their
@@ -52,7 +61,7 @@ const PERMISSIONS={
   // students.js still excludes 'subject-teacher', so Edit/Transfer/Remove
   // stay hidden. scores:'edit' is further restricted PER SUBJECT to only
   // what's in their `subjects` list — see canEditSubjectScores() in results.js.
-  'subject-teacher':{nav:['dashboard','students','attendance','results','learn'],attendance:'view',scores:'edit',medical:'view'},
+  'subject-teacher':{nav:['dashboard','students','attendance','results','timetable','learn'],attendance:'view',scores:'edit',medical:'view'},
   admin:{nav:['dashboard','learn']}, // legacy "Admin Staff" fallback
   lga:{nav:['dashboard','reports','learn']},
   state:{nav:['dashboard','reports','learn']}

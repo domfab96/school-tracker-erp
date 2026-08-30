@@ -409,6 +409,14 @@
           <div class="card"><div class="card-header"><span class="card-title" id="dash-card1-title">📋 Today's attendance</span><span id="dash-date" style="font-size:11px;color:var(--tx3);"></span></div><div class="card-body" id="dash-card1-body"><div class="empty-state" style="padding:14px 0;"><div class="empty-icon" style="font-size:28px;">📋</div><div class="empty-title" style="font-size:13px;">No roll call yet</div></div></div></div>
           <div class="card"><div class="card-header"><span class="card-title" id="dash-card2-title">🎓 Recent enrolments</span></div><div class="card-body" id="dash-card2-body"><div style="color:var(--tx3);font-size:13px;">No students yet.</div></div></div>
         </div>
+        <!-- Today's Timetable — shown for teaching staff (Class/Subject/Year Tutor),
+             HOD, VP Academics and Exam Board only (see showDashboardTimetableCard()
+             in js/timetable.js, called from js/main.js renderDashboard()).
+             Hidden by default; toggled visible per-role at render time. -->
+        <div class="card" id="dash-timetable-card" style="display:none;margin-top:16px;">
+          <div class="card-header"><span class="card-title" id="dash-tt-title">🗓️ Today's Timetable</span></div>
+          <div class="card-body" id="dash-tt-body"><div style="color:var(--tx3);font-size:13px;">Loading…</div></div>
+        </div>
       </div>
 
       <!-- STUDENTS -->
@@ -612,8 +620,8 @@
 
       <!-- TIMETABLE -->
       <div class="screen" id="screen-timetable">
-        <div class="page-header"><div class="page-title">Timetable</div><div class="page-sub">Weekly class schedule builder.</div></div>
-        <div class="empty-state"><div class="empty-icon">🗓️</div><div class="empty-title">Timetable builder — Phase 2</div><div class="empty-sub">Visual drag-and-drop timetable builder coming in the next update.</div></div>
+        <div class="page-header"><div class="page-title">Timetable</div><div class="page-sub">Built in the software, three separate structures for Primary, JSS and SSS.</div></div>
+        <div id="timetable-content"></div>
       </div>
 
       <!-- TEACHERS -->
@@ -1193,6 +1201,7 @@
 <script src="js/classes.js"></script>
 <script src="js/subjects.js"></script>
 <script src="js/results.js"></script>
+<script src="js/timetable.js"></script>
 <script src="js/certificates.js"></script>
 <script src="js/teachers.js"></script>
 <script src="js/finance.js"></script>

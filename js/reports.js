@@ -1,5 +1,22 @@
+// Tracks whichever student object (portal OR staff-viewed) is currently
+// backing #report-card-printable, purely so downloadReportCard() can name
+// the PDF file — everything else about the two callers is identical.
+let _activeReportCardStudent = null;
+
 function renderPortalReportCard() {
-  const s = _portalStudent;
+  _activeReportCardStudent = _portalStudent;
+  document.getElementById('student-portal-content').innerHTML = buildReportCardHtml(_portalStudent);
+}
+
+// Extracted from the old renderPortalReportCard() so the exact same markup
+// can be reused for the STAFF-facing report card preview (see
+// renderStaffReportCardTab() in students.js) — Principal/VP Academics/Exam
+// Board reviewing ANY student, or a Class Teacher reviewing their own class,
+// before a report card is printed and handed out. `s` must be shaped like
+// _portalStudent: the base student fields plus __school/__fees/__results/
+// __feePayments/__classFeeStructures/__attendance (see getStaffReportCardData
+// below for how the staff side builds this from already-cached schoolData).
+function buildReportCardHtml(s) {
   const school = s.__school || {};
   const att = s.__attendance || { presentDays:0, lateDays:0, absentDays:0, totalDays:0 };
   const attRate = att.totalDays ? Math.round((att.presentDays / att.totalDays) * 100) : null;
@@ -36,8 +53,7 @@ function renderPortalReportCard() {
     return { term, items, paid, expected, status };
   });
 
-  const el = document.getElementById('student-portal-content');
-  el.innerHTML = `
+  return `
     <div id="report-card-printable">
       <!-- Keeps each section from being sliced across a page break when
            html2pdf.js paginates this into a multi-page PDF — see
@@ -202,6 +218,115 @@ function renderPortalReportCard() {
     </div>`;
 }
 
+// 1st CA Report Sheet — a much lighter mid-term slip, NOT the full termly
+// report card. Nigerian schools hand these out around the middle of the
+// term so parents can see how a child is doing before the term total exists
+// (2nd CA and Exam haven't happened yet). Just subject + 1st CA (/20), read
+// live off getScoreParts()/schoolData.results — the same cache the class
+// Results screen writes to and that Firestore keeps synced in real time —
+// so a subject teacher entering a score there shows up here immediately,
+// no separate save step. Uses the app's global _activeTerm (same term
+// selector as the class Results/Reports screens) since every term has its
+// own 1st CA checkpoint, not just "first term" of the session.
+function buildCA1SheetHtml(s) {
+  const school = s.__school || {};
+  const term = (typeof _activeTerm !== 'undefined' && _activeTerm) || 'first';
+  const termLabel = { first: 'First Term', second: 'Second Term', third: 'Third Term' }[term];
+  const level = typeof baseClassLevel === 'function' ? baseClassLevel(s.class) : s.class;
+  const subjects = (typeof SSS_CLASSES !== 'undefined' && SSS_CLASSES.includes(level) && Array.isArray(s.subjects) && s.subjects.length)
+    ? s.subjects
+    : Object.keys((typeof getCurriculumForLevel === 'function' ? getCurriculumForLevel(level) : {}) || {});
+
+  const rows = subjects.map(sub => {
+    const subjectKey = sub.replace(/\s/g, '_');
+    const parts = typeof getScoreParts === 'function' ? getScoreParts(s.id, term, subjectKey) : { ca1: null };
+    return { sub, ca1: parts.ca1 };
+  });
+  const entered = rows.filter(r => r.ca1 !== null);
+  const avg = entered.length ? Math.round(entered.reduce((a, r) => a + r.ca1, 0) / entered.length) : null;
+
+  return `
+    <div id="report-card-printable">
+      <style>#report-card-printable .card{page-break-inside:avoid;break-inside:avoid;}</style>
+      <div style="background:var(--sur);border:1px solid var(--bor);border-radius:var(--r);padding:20px;margin:16px 0;text-align:center;box-shadow:var(--shadow);">
+        <div style="font-size:11px;font-weight:700;color:var(--navy-light);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">${school.lga || ''}, ${school.state || ''}</div>
+        <div style="font-size:20px;font-weight:800;color:var(--navy);">${school.name || 'School'}</div>
+        <div style="font-size:12px;color:var(--tx3);margin-top:2px;">1st CA Report Sheet — ${termLabel}</div>
+      </div>
+
+      <div class="card">
+        <div class="card-body" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+          <div class="avatar lg">${initials(s.firstName, s.lastName)}</div>
+          <div style="flex:1;min-width:200px;">
+            <div style="font-size:18px;font-weight:800;color:var(--tx);">${s.firstName} ${s.lastName}</div>
+            <div style="font-size:12px;color:var(--tx3);margin-top:2px;">${s.class} · Admission No: ${s.admNo} · ${(typeof _activeSession !== 'undefined' && _activeSession) || ''}</div>
+          </div>
+          <button class="btn-sm btn-navy" style="color:#fff;" onclick="downloadReportCard('1stCASheet')">⬇ Download PDF</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">📋 ${termLabel} — 1st CA</span></div>
+        <div class="card-body">
+          ${rows.length ? `
+          <div style="overflow-x:auto;">
+            <table class="data-table" style="min-width:360px;">
+              <thead><tr><th>Subject</th><th>1st CA <span style="font-weight:400;">/20</span></th></tr></thead>
+              <tbody>
+                ${rows.map(r => `<tr><td style="font-weight:600;">${r.sub}</td><td style="font-weight:700;">${r.ca1 ?? '—'}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px dashed var(--bor);font-size:13px;">
+            <span style="color:var(--tx3);">${entered.length} of ${rows.length} subject(s) recorded</span>
+            <span style="font-weight:700;">${avg !== null ? 'Average: ' + avg + '/20' : ''}</span>
+          </div>` : '<div style="color:var(--tx3);font-size:13px;">No subjects configured for this class yet.</div>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+// Builds the SAME __fees/__results/__feePayments/__classFeeStructures/
+// __attendance/__school shape loginStudent() builds for the parent portal,
+// but from data staff sessions already have cached (schoolData — kept live
+// by startListener() in main.js) instead of a fresh set of Firestore reads.
+// Only the per-class attendance history needs its own fetch (not part of
+// loadSchoolData()'s always-on sync — same one-off pattern used elsewhere,
+// e.g. loadTimetableData()). Used by the "🖨️ Report Card" and "📋 1st CA
+// Sheet" tabs on the staff-facing student profile (see students.js).
+async function getStaffReportCardData(studentId) {
+  const base = schoolData.students?.[studentId];
+  if (!base) throw new Error('Student not found');
+  const s = { id: studentId, ...base };
+  s.__school = schoolData.settings || {};
+  s.__fees = (schoolData.fees || []).filter(f => f.studentId === studentId);
+  s.__results = Object.values(schoolData.results || {}).filter(r => r.studentId === studentId);
+  s.__feePayments = (schoolData.feePayments || []).filter(p => p.studentId === studentId);
+  s.__classFeeStructures = schoolData.classFeeStructures || {};
+
+  let presentDays = 0, lateDays = 0, absentDays = 0, totalDays = 0;
+  try {
+    const armKey = (base.class || '').replace(/ /g, '_');
+    const attSnap = await db.collection('schools').doc(currentProfile.schoolId)
+      .collection('classAttendance')
+      .where(firebase.firestore.FieldPath.documentId(), '>=', armKey + '_')
+      .where(firebase.firestore.FieldPath.documentId(), '<', armKey + '_')
+      .get();
+    attSnap.forEach(doc => {
+      const rec = doc.data();
+      if (rec[studentId]) {
+        totalDays++;
+        if (rec[studentId] === 'present') presentDays++;
+        else if (rec[studentId] === 'late') lateDays++;
+        else if (rec[studentId] === 'absent') absentDays++;
+      }
+    });
+  } catch (e) { /* best-effort — report card still shows without attendance if this fails */ }
+  s.__attendance = { presentDays, lateDays, absentDays, totalDays };
+
+  return s;
+}
+
 // Portal view switching — the student/parent portal used to only ever show
 // the report card, with no way to reach the Learning Hub (which the
 // marketing homepage promises to "every student enrolled") or a school
@@ -299,7 +424,11 @@ function renderPortalHandbook(){
 // stylesheet in a disconnected popup window. Falls back to the browser print
 // dialog if html2pdf failed to load (e.g. CDN blocked on a restrictive
 // network) so the feature still works, just less polished.
-function downloadReportCard() {
+// Shared by the parent portal AND the staff-facing report card/CA1 sheet
+// previews (see students.js) — all three just point #report-card-printable
+// at different content and set _activeReportCardStudent before calling this.
+// `label` distinguishes the filename ("ReportCard" vs "1stCASheet").
+function downloadReportCard(label) {
   const el = document.getElementById('report-card-printable');
   if (!el) return;
 
@@ -313,9 +442,10 @@ function downloadReportCard() {
   const originalLabel = btn ? btn.textContent : null;
   if (btn) { btn.disabled = true; btn.textContent = 'Generating PDF...'; btn.style.display = 'none'; }
 
-  const first = (_portalStudent?.firstName || 'Student').replace(/[^a-z0-9]+/gi, '_');
-  const last = (_portalStudent?.lastName || '').replace(/[^a-z0-9]+/gi, '_');
-  const filename = `${first}_${last}_ReportCard_${_activeSession || ''}.pdf`.replace(/_+/g, '_').replace(/_\.pdf$/, '.pdf');
+  const src = _activeReportCardStudent || _portalStudent;
+  const first = (src?.firstName || 'Student').replace(/[^a-z0-9]+/gi, '_');
+  const last = (src?.lastName || '').replace(/[^a-z0-9]+/gi, '_');
+  const filename = `${first}_${last}_${label||'ReportCard'}_${_activeSession || ''}.pdf`.replace(/_+/g, '_').replace(/_\.pdf$/, '.pdf');
 
   const opt = {
     margin: [10, 8, 10, 8],
